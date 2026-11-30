@@ -1,6 +1,7 @@
 'use strict';
 const pins = require('../pins');
 const { GAME_SCHEMA, gameContractFacts, gameContractVersion } = require('./contract');
+const { appNameRules } = require('./validate');
 
 // What a planner needs to pick a family: palettes, style and font paths stay in the template
 function summarizeThemes(themes) {
@@ -29,6 +30,8 @@ function describeGame({ themes = null } = {}) {
         },
         // Outside `contract`: the families belong to the template, contractVersion hashes the contract only
         themes: summarizeThemes(themes),
+        // The appName pattern and the checks around it (also outside `contract`)
+        appNameRules: appNameRules(),
         contract: gameContractFacts()
     };
 }

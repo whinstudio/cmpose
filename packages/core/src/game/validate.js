@@ -16,7 +16,7 @@ const MODULE_RE = /^[a-z][a-z0-9]{0,19}$/;
 // The template's identity (verifier.js IDENTITY_RULE): a name holding it in any case would fail the verifier late
 const IDENTITY_TOKENS = ['UnityBase', 'com.kturker'];
 // appName goes into ProjectSettings.asset as a plain YAML scalar: a leading indicator would change its meaning
-const YAML_INDICATOR_RE = /^[-'"#&*!|>%@`?:,[\]{}]/;
+const YAML_INDICATORS = "-'\"#&*!|>%@`?:,[]{}";
 // 'M', 'M.m' or 'M.m.0' (leading zeros allowed); normalized to 'M.m'
 const IOS_VERSION_RE = /^(\d+)(?:\.(\d+)(?:\.(0+))?)?$/;
 
@@ -153,7 +153,7 @@ function validateGame(input) {
     let err = checkName('projectName', projectName);
     if (err) return fail('projectName', err.code, err.message);
 
-    if (typeof appName === 'string' && YAML_INDICATOR_RE.test(appName)) {
+    if (typeof appName === 'string' && appName.length > 0 && YAML_INDICATORS.includes(appName[0])) {
         return fail('appName', 'invalid_format', `appName must not start with "${appName[0]}" (it would break the YAML in ProjectSettings.asset)`);
     }
     if (typeof appName !== 'string' || !PV.validateAppName(appName) || appName.length > S.limits.appNameMax) {
@@ -274,4 +274,16 @@ function validateGame(input) {
     };
 }
 
-module.exports = { validateGame, idProblem, hintFor };
+// The appName rules validateGame enforces, for game_describe (outside the hashed contract)
+function appNameRules() {
+    return {
+        pattern: PV.appNamePattern.source,
+        flags: PV.appNamePattern.flags,
+        maxLength: S.limits.appNameMax,
+        mustNotStartWith: YAML_INDICATORS.split(''),
+        mustNotContain: IDENTITY_TOKENS.slice(),
+        trimmed: true
+    };
+}
+
+module.exports = { validateGame, idProblem, hintFor, appNameRules };

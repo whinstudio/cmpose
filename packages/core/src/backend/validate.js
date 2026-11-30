@@ -48,7 +48,7 @@ const HINTS = {
         'not a reserved, service or PostgreSQL name (backend_describe appNameRules).',
     packageName: `Lowercase reverse-domain with at least 3 segments, up to ${PV.MAX_LENGTH_PACKAGE_NAME} characters, ` +
         `e.g. com.example.notes; no Java or Kotlin keyword as a segment, not under ${S.identity.package}.`,
-    outputDir: 'An absolute folder path such as /path/to/projects (a leading ~ is your home folder).',
+    outputDir: 'An absolute folder path such as /path/to/projects.',
     sharing: 'Use true or false.',
     sample: 'Use true or false.',
     templateRef: 'A backend template tag such as the pinned one (backend_describe template.ref), or leave it out.'

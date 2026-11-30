@@ -189,8 +189,15 @@ test('describeGame states the engine, the pin, the defaults and the contract', (
             features: [], minSdk: 25, iosVersion: '15.0'
         },
         themes: { default: null, families: [] },
+        appNameRules: {
+            pattern: "^[\\p{L}\\p{M}\\p{N} ._'-]+$", flags: 'u', maxLength: 30,
+            mustNotStartWith: "-'\"#&*!|>%@`?:,[]{}".split(''), mustNotContain: ['UnityBase', 'com.kturker'], trimmed: true
+        },
         contract: gameContractFacts()
     });
+    const rules = describeGame().appNameRules;
+    const re = new RegExp(rules.pattern, rules.flags);
+    assert.ok(re.test('Sky Hopper') && !re.test('Sky<Hopper>'));
     assert.equal(describeGame().defaults.flags.showcase.length, 8);
 });
 
