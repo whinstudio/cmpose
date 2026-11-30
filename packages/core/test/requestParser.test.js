@@ -35,9 +35,14 @@ function minimalBody() {
     };
 }
 
-function assertRejected(result) {
-    assert.deepEqual(Object.keys(result).sort(), ['error', 'ok']);
+// A failure names the field to fix and a code (fieldError.js CODES)
+function assertRejected(result, field, code) {
+    const keys = Object.keys(result).sort();
+    assert.deepEqual(keys.filter((k) => k !== 'value'), ['code', 'error', 'field', 'ok', 'problems']);
     assert.equal(result.ok, false);
+    assert.deepEqual(result.problems[0], { field: result.field, code: result.code, error: result.error });
+    if (field !== undefined) assert.equal(result.field, field);
+    if (code !== undefined) assert.equal(result.code, code);
     assert.equal(typeof result.error, 'string');
     assert.ok(result.error.length > 0);
 }
@@ -103,7 +108,7 @@ test('does not mutate the input body', () => {
 
 test('rejects a body that is not a plain object', () => {
     for (const body of [undefined, null, [], ['MyApp'], 'MyApp', 42, true]) {
-        assertRejected(parseGenerateBody(body));
+        assertRejected(parseGenerateBody(body), 'input', 'invalid_type');
     }
 });
 
@@ -112,12 +117,12 @@ for (const field of ['projectName', 'appName', 'packageName', 'minSdk', 'iosVers
         const missing = minimalBody();
         delete missing[field];
         const missingResult = parseGenerateBody(missing);
-        assertRejected(missingResult);
+        assertRejected(missingResult, field, 'required');
         assert.match(missingResult.error, new RegExp(field));
 
         for (const bad of [1, 24, null, true, ['x'], { x: 1 }]) {
             const result = parseGenerateBody({ ...minimalBody(), [field]: bad });
-            assertRejected(result);
+            assertRejected(result, field, 'invalid_type');
             assert.match(result.error, new RegExp(field));
         }
     });
@@ -126,7 +131,7 @@ for (const field of ['projectName', 'appName', 'packageName', 'minSdk', 'iosVers
 test('rejects features that are not an array of strings', () => {
     for (const bad of [null, 'profile', 1, { length: 1 }, [null], ['profile', 1], [['profile']], [{}]]) {
         const result = parseGenerateBody({ ...minimalBody(), features: bad });
-        assertRejected(result);
+        assertRejected(result, 'features', 'invalid_type');
         assert.match(result.error, /features/);
     }
 });
@@ -134,7 +139,7 @@ test('rejects features that are not an array of strings', () => {
 test('rejects featuresConfig that is not a plain object', () => {
     for (const bad of [null, [], 'network', 1, true]) {
         const result = parseGenerateBody({ ...minimalBody(), featuresConfig: bad });
-        assertRejected(result);
+        assertRejected(result, 'featuresConfig', 'invalid_type');
         assert.match(result.error, /featuresConfig/);
     }
 });
@@ -142,7 +147,7 @@ test('rejects featuresConfig that is not a plain object', () => {
 test('rejects templateType other than "showcase" or "blank"', () => {
     for (const bad of ['blnk', '', 'Showcase', 'BLANK', null, 1, ['blank']]) {
         const result = parseGenerateBody({ ...minimalBody(), templateType: bad });
-        assertRejected(result);
+        assertRejected(result, 'templateType', 'invalid_value');
         assert.match(result.error, /templateType/);
     }
 });
@@ -156,5 +161,18 @@ test('ci: missing → false, true/false kept, any non-boolean → 400', () => {
         const r = parseGenerateBody({ ...base, ci: bad });
         assert.equal(r.ok, false, `ci=${JSON.stringify(bad)}`);
         assert.equal(r.error, 'ci must be a boolean');
+        assert.deepEqual([r.field, r.code], ['ci', 'invalid_type']);
     }
+});
+
+test('every shape problem is listed, the first one as error', () => {
+    const r = parseGenerateBody({ ...minimalBody(), projectName: 5, iosVersion: undefined, features: 'x', templateType: 'blnk', ci: 'yes' });
+    assert.equal(r.ok, false);
+    assert.deepEqual(r.problems.map((p) => [p.field, p.code]), [
+        ['projectName', 'invalid_type'], ['iosVersion', 'required'], ['features', 'invalid_type'], ['templateType', 'invalid_value'], ['ci', 'invalid_type']
+    ]);
+    assert.equal(r.error, 'projectName is required and must be a string');
+    // The well-typed fields still come back, for the rule checks
+    assert.equal(r.value.appName, 'My App');
+    assert.equal(r.value.projectName, undefined);
 });

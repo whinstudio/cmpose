@@ -14,9 +14,9 @@ const { applyCiOption } = require('./ciOption');
 const { applyFeatureMarkers } = require('./featureMarkers');
 const { applyBackendOption } = require('./backendOption');
 const { writePrivacyManifest } = require('./privacyManifest');
-const { fillReadme } = require('./readmeService');
+const { fillReadme, settingsModules } = require('./readmeService');
 const { buildGenerationRecord, writeGenerationRecord } = require('./generationRecord');
-const { verifyGeneratedProject } = require('./generationVerifier');
+const { verifyGeneratedProject, deepLinkHandlerPath } = require('./generationVerifier');
 const { generationWarnings } = require('./warnings');
 const { placeServer, SERVER_DIR } = require('./serverFromBackend');
 
@@ -140,9 +140,16 @@ async function generateCmpProject(value, { projectDir, generatorVersion = null, 
         featuresConfig: blankConfig
     }, { serverImageCheck });
 
+    // What the project holds: its Gradle modules, and the deep link scheme where core/navigation handles links
+    const settings = await fs.readFile(path.join(projectDir, 'settings.gradle.kts'), 'utf8').catch(() => '');
+    const deepLinkHandler = path.join(projectDir, ...deepLinkHandlerPath(packageName.split('.').join('/')).split('/'));
+    const deepLinkScheme = (await fs.pathExists(deepLinkHandler)) ? projectName.toLowerCase() : null;
+
     return {
         projectDir, templateRef, templateCommit, templateType,
         features: sanitizedFeatures,
+        modules: settingsModules(settings),
+        deepLinkScheme,
         versions,
         serverTemplate,
         warnings: generationWarnings({ templateType, featuresConfig, insights: insightsOn, features })

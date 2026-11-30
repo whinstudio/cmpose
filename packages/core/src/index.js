@@ -31,6 +31,9 @@ module.exports = {
     TemplateCapabilityError: require('./featureModules').TemplateCapabilityError,
     verifyGeneratedProject: require('./generationVerifier').verifyGeneratedProject,
     validate: require('./validate').validate,
+    // A validation problem's shape ({ field, code, message, hint }) and the codes it may carry
+    fieldError: require('./fieldError').fieldError,
+    VALIDATION_CODES: require('./fieldError').CODES,
     minSdkAboveTarget: require('./validate').minSdkAboveTarget,
     generationWarnings: require('./warnings').generationWarnings,
     generateCmpProject: require('./generate').generateCmpProject,

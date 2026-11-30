@@ -79,6 +79,7 @@ test('unknown family names theme.family and the six ids', async () => {
     const r = validateTheme({ family: 'retro' }, await seeded());
     assert.strictEqual(r.ok, false);
     assert.match(r.error, /theme\.family/);
+    assert.deepStrictEqual([r.field, r.code], ['theme.family', 'invalid_value']);
     for (const id of IDS) assert.ok(r.error.includes(id), id);
 });
 
@@ -86,6 +87,7 @@ test('unknown font pair names theme.fontPair and the family\'s pairs', async () 
     const r = validateTheme({ family: 'bold', fontPair: 'outfit-inter' }, await seeded());
     assert.strictEqual(r.ok, false);
     assert.match(r.error, /theme\.fontPair/);
+    assert.deepStrictEqual([r.field, r.code], ['theme.fontPair', 'invalid_value']);
     assert.match(r.error, /montserrat-inter, rubik-inter/);
 });
 
@@ -105,6 +107,7 @@ test('a template without families rejects a theme but accepts none', async () =>
     const r = validateTheme({ family: 'clean' }, t);
     assert.strictEqual(r.ok, false);
     assert.match(r.error, /this template has no theme families/);
+    assert.deepStrictEqual([r.field, r.code], ['theme', 'not_applicable']);
 });
 
 test('shape check: object, known fields, strings', () => {
@@ -113,4 +116,10 @@ test('shape check: object, known fields, strings', () => {
     assert.match(checkThemeShape({ family: 5 }).error, /theme\.family must be a string/);
     assert.match(checkThemeShape({ fontPair: ['a'] }).error, /theme\.fontPair must be a string/);
     assert.deepStrictEqual(checkThemeShape({}).value, {});
+});
+
+test('shape check lists every problem, the first as error', () => {
+    const r = checkThemeShape({ glow: 1, family: 5, primary: 'red' });
+    assert.deepStrictEqual(r.problems.map((p) => [p.field, p.code]), [['theme', 'unknown_field'], ['theme.family', 'invalid_type'], ['theme.primary', 'invalid_format']]);
+    assert.deepStrictEqual([r.field, r.code, r.error], [r.problems[0].field, r.problems[0].code, r.problems[0].error]);
 });

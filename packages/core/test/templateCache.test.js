@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const os = require('os');
 const path = require('path');
 const fs = require('fs-extra');
-const { ensure, defaultCacheDir, TemplateFetchError } = require('../src/templateCache');
+const { ensure, clear, templateDir, defaultCacheDir, TemplateFetchError } = require('../src/templateCache');
 const { makeGitTemplateRepo } = require('./support/gitTemplateRepo');
 
 const REPO = 'Owner/Template';
@@ -143,5 +143,76 @@ test('a full commit SHA is cloned once and served from the cache', async () => {
     assert.strictEqual(await fs.pathExists(path.join(first.dir, '.git')), false);
     await remote.cleanup(); // immutable: no remote needed the second time
     assert.deepStrictEqual(await ensure({ repo: REPO, ref: remote.commit, cacheDir, remoteUrl: remote.url }), first);
+    await fs.remove(cacheDir);
+});
+
+// --- clear: only <cacheDir>/templates, never what a symlink in it points to ---
+
+async function seededCache() {
+    const cacheDir = await tmpCache();
+    for (const [repo, ref] of [['Owner/One', 'a-1'], ['Owner/One', 'a-2'], ['Owner/Two', 'b-1']]) {
+        await fs.outputFile(path.join(templateDir(cacheDir, repo, ref), '.template-commit'), `${'c'.repeat(40)}\n`);
+    }
+    await fs.outputFile(path.join(cacheDir, 'other.txt'), 'kept');
+    return cacheDir;
+}
+
+test('clear removes every ref of the given repos only', async () => {
+    const cacheDir = await seededCache();
+    const r = await clear({ cacheDir, repos: ['Owner/One'] });
+    assert.deepStrictEqual(r, { removed: [path.join(cacheDir, 'templates', 'Owner__One')], refused: [] });
+    assert.ok(await fs.pathExists(templateDir(cacheDir, 'Owner/Two', 'b-1')));
+    assert.ok(await fs.pathExists(path.join(cacheDir, 'other.txt')));
+    assert.deepStrictEqual(await clear({ cacheDir, repos: ['Owner/One'] }), { removed: [], refused: [] });
+    await fs.remove(cacheDir);
+});
+
+test('clear never touches a templates/ entry that is not one of the given repos (another tool\'s folder)', async () => {
+    const cacheDir = await seededCache();
+    await fs.outputFile(path.join(cacheDir, 'templates', 'other-tool', 'keep.txt'), 'theirs');
+    await fs.outputFile(path.join(cacheDir, 'templates', 'Owner__Three', 'keep.txt'), 'not asked for');
+    const r = await clear({ cacheDir, repos: ['Owner/One', 'Owner/Two'] });
+    assert.deepStrictEqual(r.removed, ['Owner__One', 'Owner__Two'].map((n) => path.join(cacheDir, 'templates', n)));
+    assert.deepStrictEqual((await fs.readdir(path.join(cacheDir, 'templates'))).sort(), ['Owner__Three', 'other-tool']);
+    assert.strictEqual(await fs.readFile(path.join(cacheDir, 'templates', 'other-tool', 'keep.txt'), 'utf8'), 'theirs');
+    await fs.remove(cacheDir);
+});
+
+test('clear on a missing cache removes nothing', async () => {
+    const cacheDir = await tmpCache();
+    assert.deepStrictEqual(await clear({ cacheDir, repos: ['Owner/One'] }), { removed: [], refused: [] });
+    await fs.remove(cacheDir);
+});
+
+test('clear refuses an entry or a templates dir that resolves outside the cache', async () => {
+    const cacheDir = await seededCache();
+    const outside = await tmpCache();
+    await fs.outputFile(path.join(outside, 'precious.txt'), 'mine');
+    const link = path.join(cacheDir, 'templates', 'Owner__Link');
+    await fs.symlink(outside, link);
+    let r = await clear({ cacheDir, repos: ['Owner/Link'] });
+    assert.deepStrictEqual(r, { removed: [], refused: [link] });
+    assert.strictEqual(await fs.readFile(path.join(outside, 'precious.txt'), 'utf8'), 'mine');
+    assert.ok(await fs.pathExists(link));
+
+    // templates/ itself a symlink to elsewhere: refused as a whole
+    const other = await tmpCache();
+    await fs.symlink(outside, path.join(other, 'templates'));
+    r = await clear({ cacheDir: other, repos: ['Owner/One'] });
+    assert.deepStrictEqual(r, { removed: [], refused: [path.join(other, 'templates')] });
+    assert.strictEqual(await fs.readFile(path.join(outside, 'precious.txt'), 'utf8'), 'mine');
+    await fs.remove(cacheDir); await fs.remove(outside); await fs.remove(other);
+});
+
+test('clear refuses a relative cache dir, no repos and a repo that is not owner/name', async () => {
+    const cacheDir = await seededCache();
+    for (const bad of ['.', 'cache', '', undefined]) {
+        await assert.rejects(clear({ cacheDir: bad === undefined ? null : bad, repos: ['Owner/One'] }), /cache dir must be an absolute path/, String(bad));
+    }
+    for (const repos of [undefined, []]) await assert.rejects(clear({ cacheDir, repos }), /needs the repos/);
+    for (const repo of ['../x', 'a/../b', 'noslash', '/abs/path']) {
+        await assert.rejects(clear({ cacheDir, repos: [repo] }), /invalid template repo/, repo);
+    }
+    assert.ok(await fs.pathExists(templateDir(cacheDir, 'Owner/One', 'a-1')));
     await fs.remove(cacheDir);
 });

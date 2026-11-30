@@ -661,7 +661,8 @@
                         Projects are generated on your machine by the cmpose MCP server
                         (<a href="https://github.com/whinstudio/cmpose">github.com/whinstudio/cmpose</a>). In Claude
                         Code: <code>claude mcp add -s user cmpose -- npx -y @cmpose/mcp</code> (Node.js 20+ and git), then ask
-                        your agent for an app. <code>cmp_describe</code> lists the options; <code>cmp_generate</code>
+                        your agent for an app. <code>cmp_describe</code> lists the options; <code>cmp_validate</code>
+                        checks an input without writing anything; <code>cmp_generate</code>
                         takes the project name, app name, package, output folder, <code>templateType</code>
                         (<code>showcase</code> or <code>blank</code>), <code>features</code> (your own modules),
                         <code>featuresConfig</code> (blank only: <code>network</code>, <code>theming</code>,
@@ -669,6 +670,7 @@
                         <code>ads</code>, <code>backend</code> and the rest) and <code>ci</code>.
                         For a standalone server, <code>backend_describe</code> and <code>backend_generate</code> create a
                         Kotlin/Ktor backend (Docker-ready) with an optional <code>sharing</code> part.
+                        <code>cache_clear</code> deletes the downloaded templates.
                     </p>
 
                     <h2 id="getting-started-requirements">Requirements</h2>

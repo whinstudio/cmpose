@@ -54,8 +54,47 @@ function validateTarget(repo, ref) {
     if (!REF_RE.test(ref || '') || ref.startsWith('.')) throw new TypeError(`invalid template ref: ${ref}`);
 }
 
+const TEMPLATES_DIR = 'templates';
+const repoDirName = (repo) => repo.replace('/', '__');
+
 function templateDir(cacheDir, repo, ref) {
-    return path.join(cacheDir, 'templates', repo.replace('/', '__'), ref);
+    return path.join(cacheDir, TEMPLATES_DIR, repoDirName(repo), ref);
+}
+
+const isInside = (root, p) => {
+    const rel = path.relative(root, p);
+    return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+};
+
+const validRepo = (repo) => typeof repo === 'string' && REPO_RE.test(repo) && !repo.split('/').some((p) => p === '.' || p === '..');
+
+// Deletes the cached templates of the given repos (every ref of each): only <cacheDir>/templates/<owner>__<name> for
+// those repos, never another entry of templates/ (another tool may share the folder). cacheDir must be absolute.
+// <cacheDir>/templates must be a real directory, and an entry that resolves outside it (a symlink pointing elsewhere)
+// is refused, not followed. Returns { removed, refused } (absolute paths). Throws TypeError on a bad cacheDir or repo.
+async function clear({ cacheDir = defaultCacheDir(), repos } = {}) {
+    if (typeof cacheDir !== 'string' || !path.isAbsolute(cacheDir)) throw new TypeError(`the cache dir must be an absolute path: ${cacheDir}`);
+    if (!Array.isArray(repos) || repos.length === 0) throw new TypeError('clear needs the repos whose templates to delete');
+    for (const repo of repos) if (!validRepo(repo)) throw new TypeError(`invalid template repo: ${repo}`);
+    const root = path.join(cacheDir, TEMPLATES_DIR);
+    const rootStat = await fs.lstat(root).catch(() => null);
+    if (!rootStat) return { removed: [], refused: [] };
+    if (!rootStat.isDirectory()) return { removed: [], refused: [root] };
+    const realRoot = await fs.realpath(root);
+    const removed = [];
+    const refused = [];
+    for (const name of [...new Set(repos.map(repoDirName))].sort()) {
+        const entry = path.join(root, name);
+        if (!isInside(root, entry) || !(await fs.lstat(entry).catch(() => null))) continue;
+        const real = await fs.realpath(entry).catch(() => null);
+        if (!real || !isInside(realRoot, real)) {
+            refused.push(entry);
+            continue;
+        }
+        await fs.remove(entry); // removes a symlink itself, never what it points to
+        removed.push(entry);
+    }
+    return { removed, refused };
 }
 
 // True when ensure() will serve this ref from disk without asking the remote
@@ -150,4 +189,4 @@ async function ensure({ repo, ref, cacheDir = defaultCacheDir(), remoteUrl } = {
     }
 }
 
-module.exports = { ensure, isCached, defaultCacheDir, TemplateFetchError };
+module.exports = { ensure, isCached, clear, templateDir, defaultCacheDir, TemplateFetchError };

@@ -36,6 +36,16 @@ function gameWarnings(value) {
     return warnings;
 }
 
+// The project's code modules: the folders under Assets/_Project/Core and Assets/_Project/Features
+async function gameModules(projectDir) {
+    const modules = [];
+    for (const group of ['Core', 'Features']) {
+        const entries = await fs.readdir(path.join(projectDir, 'Assets', '_Project', group), { withFileTypes: true }).catch(() => []);
+        modules.push(...entries.filter((e) => e.isDirectory()).map((e) => `${group}/${e.name}`).sort());
+    }
+    return modules;
+}
+
 // Turns a fresh Unity template copy (projectDir) into the requested game, in place.
 // value: validateGame().value. generatorVersion: who ran the core, for the record (e.g. mcp@0.2.0). template: { repo, ref, commit } for the record; without it the pinned repo and the
 // cache's markers are recorded. Throws when a step fails or the result fails verification.
@@ -94,10 +104,13 @@ async function generateGame(value, { projectDir, template = null, coreVersion, g
         render: value.render,
         flags: value.flags.slice(),
         features: value.features.slice(),
+        modules: await gameModules(projectDir),
+        // The iOS URL scheme applyGameIdentity writes (the project name in lower case)
+        deepLinkScheme: value.projectName.toLowerCase(),
         ids: record.ids,
         theme: applied.theme,
         warnings: [...applied.warnings, ...gameWarnings(value)]
     };
 }
 
-module.exports = { generateGame, gameWarnings };
+module.exports = { generateGame, gameWarnings, gameModules };

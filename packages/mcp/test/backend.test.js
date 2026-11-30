@@ -297,7 +297,11 @@ test('backend_generate offers exactly the contract fields', async () => {
         ['appName', 'outputDir', 'packageName', 'projectName', 'sample', 'sharing', 'templateRef']);
     assert.deepStrictEqual(tool.inputSchema.properties.sample, { type: 'boolean', description: 'Include the sample items feature (default true)' });
     assert.deepStrictEqual(tool.inputSchema.required.sort(), ['appName', 'outputDir', 'packageName', 'projectName']);
-    assert.match(tool.description, /^Generate a standalone Kotlin\/Ktor backend \(Docker-ready\) on this machine\. Call backend_describe first\./);
+    assert.match(tool.description, /^Generate a standalone Kotlin\/Ktor backend \(Docker-ready\) on this machine\. Call backend_describe first; backend_validate checks an input without writing\./);
+    // backend_validate takes exactly the same input
+    const check = tools.find((x) => x.name === 'backend_validate').inputSchema;
+    assert.deepStrictEqual(check.properties, tool.inputSchema.properties);
+    assert.deepStrictEqual([...check.required].sort(), tool.inputSchema.required);
     await close();
 });
 

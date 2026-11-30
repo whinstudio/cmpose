@@ -91,8 +91,15 @@ test('blank with a module and no flags: the module stays, every flag part goes, 
     assert.deepEqual(record.template, TEMPLATE);
     assert.equal(record.coreVersion, '0.2.0');
 
-    assert.deepEqual(result, {
+    const { modules, ...rest } = result;
+    // The code folders left: the module copy and Sample, no flag's Core part
+    assert.ok(modules.includes('Features/Shop') && modules.includes('Features/Sample'), modules.join(', '));
+    assert.ok(!modules.includes('Core/Ads') && !modules.includes('Features/Showcase'), modules.join(', '));
+    const features = modules.filter((m) => m.startsWith('Features/'));
+    assert.deepEqual(features, [...features].sort());
+    assert.deepEqual(rest, {
         templateType: 'blank', render: '2d', flags: [], features: ['shop'],
+        deepLinkScheme: 'skyhopper',
         ids: { admob: 'off', revenueCat: 'off', gameServices: 'off' },
         theme: null,
         warnings: [W.unity]
@@ -182,8 +189,15 @@ test('describeGame states the engine, the pin, the defaults and the contract', (
             features: [], minSdk: 25, iosVersion: '15.0'
         },
         themes: { default: null, families: [] },
+        appNameRules: {
+            pattern: "^[\\p{L}\\p{M}\\p{N} ._'-]+$", flags: 'u', maxLength: 30,
+            mustNotStartWith: "-'\"#&*!|>%@`?:,[]{}".split(''), mustNotContain: ['UnityBase', 'com.kturker'], trimmed: true
+        },
         contract: gameContractFacts()
     });
+    const rules = describeGame().appNameRules;
+    const re = new RegExp(rules.pattern, rules.flags);
+    assert.ok(re.test('Sky Hopper') && !re.test('Sky<Hopper>'));
     assert.equal(describeGame().defaults.flags.showcase.length, 8);
 });
 

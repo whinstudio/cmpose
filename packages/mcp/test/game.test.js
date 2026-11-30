@@ -104,6 +104,10 @@ test('generates a blank project with a module', async () => {
     assert.strictEqual(s.render, '2d');
     assert.deepStrictEqual(s.flags, []);
     assert.deepStrictEqual(s.features, ['shop']);
+    assert.ok(s.modules.includes('Features/Shop'), s.modules.join(', '));
+    assert.strictEqual(s.deepLinkScheme, 'skyhopper');
+    assert.strictEqual(s.recordPath, path.join(projectDir, '.cmpose', 'generation.json'));
+    assert.match(r.content[0].text, /^Deep link scheme: skyhopper:\/\/$/m);
     assert.ok(s.warnings.some((w) => /6000\.3\.25f1/.test(w)));
     assert.strictEqual(s.nextSteps[0], 'Open the folder in Unity Hub with editor 6000.3.25f1 (Android and iOS Build Support modules).');
     assert.strictEqual(s.nextSteps.length, 3);

@@ -36,6 +36,9 @@
         moduleName: /^[a-z][a-z0-9]*$/,
         iosVersionFormat: /^\d+(\.\d+){1,2}$/
     };
+    // App Name: letters of any script (with combining marks), digits, spaces and . _ ' - (kept out of PATTERNS:
+    // the u flag does not survive a source-only copy, and PATTERNS feeds the published contract)
+    const APP_NAME_PATTERN = /^[\p{L}\p{M}\p{N} ._'-]+$/u;
 
     // Kotlin hard keywords - cannot be used as package segments or module names
     const KOTLIN_HARD_KEYWORDS = ['as', 'break', 'class', 'continue', 'do', 'else', 'false', 'for', 'fun', 'if', 'in', 'interface', 'is', 'null', 'object', 'package', 'return', 'super', 'this', 'throw', 'true', 'try', 'typealias', 'typeof', 'val', 'var', 'when', 'while'];
@@ -138,6 +141,7 @@
          * Format regexes and name lists (read-only; contract.js publishes them)
          */
         patterns: PATTERNS,
+        appNamePattern: APP_NAME_PATTERN,
         KOTLIN_HARD_KEYWORDS: KOTLIN_HARD_KEYWORDS,
         JAVA_KEYWORDS: JAVA_KEYWORDS,
         RESERVED_MODULE_NAMES: RESERVED_MODULE_NAMES,
@@ -172,7 +176,7 @@
             if (typeof value !== 'string') return false;
             if (value.length === 0 || value.length > MAX_LENGTH_APP_NAME) return false;
             if (value.trim() !== value) return false;
-            return /^[\p{L}\p{M}\p{N} ._'-]+$/u.test(value);
+            return APP_NAME_PATTERN.test(value);
         },
 
         /**

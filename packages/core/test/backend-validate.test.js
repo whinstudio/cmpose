@@ -27,7 +27,7 @@ test('sampleMustBeBoolean', () => {
     for (const sample of ['no', 'false', 0, null]) {
         const r = validateBackend(valid({ sample }));
         assert.strictEqual(r.ok, false, String(sample));
-        assert.deepStrictEqual(r.errors, [{ field: 'sample', message: 'sample must be true or false' }]);
+        assert.deepStrictEqual(r.errors, [{ field: 'sample', code: 'invalid_type', message: 'sample must be true or false', hint: 'Use true or false.' }]);
     }
 });
 
@@ -149,6 +149,24 @@ test('every problem is reported, and a non-object input is one error', () => {
         assert.strictEqual(bad.ok, false);
         assert.strictEqual(bad.errors.length, 1);
     }
+});
+
+test('every problem carries a code and a hint', () => {
+    const r = validateBackend({
+        projectName: 'Notes1', appName: 'api', packageName: 'x', outputDir: 'rel', sharing: 'yes', sample: 1, templateRef: '../x'
+    });
+    const codes = Object.fromEntries(r.errors.map((e) => [e.field, e.code]));
+    assert.deepStrictEqual(codes, {
+        projectName: 'invalid_format', appName: 'reserved', packageName: 'invalid_format', outputDir: 'not_absolute',
+        sharing: 'invalid_type', sample: 'invalid_type', templateRef: 'invalid_format'
+    });
+    for (const e of r.errors) assert.ok(typeof e.hint === 'string' && e.hint.length > 0, `${e.field} has a hint`);
+    const missing = validateBackend({});
+    assert.deepStrictEqual(missing.errors.map((e) => [e.field, e.code]),
+        [['projectName', 'required'], ['appName', 'required'], ['packageName', 'required'], ['outputDir', 'required']]);
+    assert.deepStrictEqual(validateBackend(valid({ appName: 'Notes' })).errors.map((e) => e.code), ['invalid_format']);
+    assert.deepStrictEqual(validateBackend(valid({ projectName: 'A'.repeat(31) })).errors.map((e) => e.code), ['too_long']);
+    assert.deepStrictEqual(validateBackend(null).errors.map((e) => [e.field, e.code]), [['input', 'invalid_type']]);
 });
 
 test('only the known fields reach the value', () => {

@@ -45,6 +45,10 @@ for (const [sharing, sample] of [[false, true], [true, true], [true, false], [fa
         assert.equal(await exists(projectDir, 'src/main/resources/db/migration/V3__sample.sql'), sample);
         assert.equal(await exists(projectDir, 'src/test/kotlin/com/example/myapp/ItemRoutesTest.kt'), sample);
         assert.deepEqual({ sharing: result.sharing, sample: result.sample }, { sharing, sample });
+        // The packages under com/example/myapp: sharing and feature/sample only with their option
+        assert.equal(result.modules.includes('sharing'), sharing, result.modules.join(', '));
+        assert.equal(result.modules.includes('feature/sample'), sample, result.modules.join(', '));
+        assert.ok(!result.modules.includes('feature'), result.modules.join(', '));
 
         const record = JSON.parse(await read(projectDir, '.cmpose/generation.json'));
         assert.deepEqual(record, {

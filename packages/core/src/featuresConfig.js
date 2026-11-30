@@ -31,34 +31,35 @@ const BOOLEAN_KEYS = SCHEMA.featuresConfigKeys.filter((k) => DEFAULTS[k] !== und
 
 /**
  * @param {*} cfg - featuresConfig (a plain object or undefined; requestParser guarantees this)
- * @returns {{ ok: true, value: Object } | { ok: false, error: string }}
+ * @returns {{ ok: true, value: Object } | { ok: false, error: string, field: string, code: string, problems: Array }}
+ *   On failure error/field/code are the first problem and problems lists every one ({ field, code, error })
  */
 function normalizeFeaturesConfig(cfg) {
     const input = cfg === undefined ? {} : cfg;
     const value = { ...DEFAULTS };
+    const problems = [];
+    const add = (field, code, error) => problems.push({ field, code, error });
 
     for (const key of BOOLEAN_KEYS) {
         if (input[key] !== undefined) {
             if (typeof input[key] !== 'boolean') {
-                return { ok: false, error: `featuresConfig.${key} must be a boolean` };
+                add(`featuresConfig.${key}`, 'invalid_type', `featuresConfig.${key} must be a boolean`);
+            } else {
+                value[key] = input[key];
             }
-            value[key] = input[key];
         }
     }
 
-    if (input.networkBaseUrl !== undefined && input.networkBaseUrl !== null) {
-        if (typeof input.networkBaseUrl !== 'string') {
-            return { ok: false, error: 'featuresConfig.networkBaseUrl must be a string' };
+    for (const key of ['networkBaseUrl', 'detektYamlContent']) {
+        if (input[key] !== undefined && input[key] !== null) {
+            if (typeof input[key] !== 'string') {
+                add(`featuresConfig.${key}`, 'invalid_type', `featuresConfig.${key} must be a string`);
+            } else {
+                value[key] = input[key];
+            }
         }
-        value.networkBaseUrl = input.networkBaseUrl;
     }
-
-    if (input.detektYamlContent !== undefined && input.detektYamlContent !== null) {
-        if (typeof input.detektYamlContent !== 'string') {
-            return { ok: false, error: 'featuresConfig.detektYamlContent must be a string' };
-        }
-        value.detektYamlContent = input.detektYamlContent;
-    }
+    if (problems.length) return { ok: false, ...problems[0], problems };
 
     // Dependency rules: always auto-true, never an error.
     for (const [flag, required] of Object.entries(SCHEMA.dependencyRules.implies)) {

@@ -7,6 +7,9 @@ const core = require('@cmpose/core');
 
 const { copyTrackedFiles, LOCAL_SKIP, NotACheckoutError } = core.backend;
 const isPending = (ref) => /-PENDING$/.test(ref);
+// Why a ref cannot be fetched yet (refField names the caller's ref input); null when it can
+const pendingProblem = (ref, refField) => (isPending(ref)
+    ? `The backend template is not released yet; pass ${refField} or set CMPOSE_BACKEND_TEMPLATE_DIR.` : null);
 // Secret files a checkout outside git may hold, skipped at every level (deploy/.env.example is the template's own)
 const isSecretName = (name) => name !== '.env.example' && (name === '.env' || name.endsWith('.env') || name.startsWith('.env.')
     || /\.(p8|pem|key)$/.test(name) || /^service-account.*\.json$/.test(name)
@@ -37,6 +40,13 @@ async function copyLocalTemplate(dir, dest) {
     return copy.dirty ? [LOCAL_DIRTY_WARNING] : [];
 }
 
+// Why the local checkout setting cannot be used (null = it can): it must name an existing directory by absolute path.
+// The checkout's contents (git, tracked files) are checked when it is copied.
+async function localTemplateProblem(templateDir) {
+    const stat = path.isAbsolute(templateDir) ? await fs.stat(templateDir).catch(() => null) : null;
+    return stat && stat.isDirectory() ? null : 'CMPOSE_BACKEND_TEMPLATE_DIR must be the absolute path of a backend template checkout.';
+}
+
 // The template source: a local checkout (templateDir / CMPOSE_BACKEND_TEMPLATE_DIR) or the template cache.
 // Throws TypeError (bad local path, PENDING pin) or core.TemplateFetchError (download).
 // refField names the caller's ref input in the PENDING hint; label names the template in the progress messages.
@@ -46,16 +56,15 @@ async function resolveBackendTemplate({
 }) {
     const repo = core.pins.backend.repo;
     if (templateDir) {
-        const stat = path.isAbsolute(templateDir) ? await fs.stat(templateDir).catch(() => null) : null;
-        if (!stat || !stat.isDirectory()) throw new TypeError('CMPOSE_BACKEND_TEMPLATE_DIR must be the absolute path of a backend template checkout.');
+        const problem = await localTemplateProblem(templateDir);
+        if (problem) throw new TypeError(problem);
         onProgress(`Preparing the local ${label}`);
         // A given ref was not what was copied: the record says local, the caller warns that the ref was ignored
         return { dir: templateDir, repo, ref: 'local', commit: null, local: true };
     }
     const template = { repo, ref: templateRef || core.pins.backend.ref, cacheDir };
-    if (isPending(template.ref)) {
-        throw new TypeError(`The backend template is not released yet; pass ${refField} or set CMPOSE_BACKEND_TEMPLATE_DIR.`);
-    }
+    const pending = pendingProblem(template.ref, refField);
+    if (pending) throw new TypeError(pending);
     const cached = await core.templateCache.isCached(template);
     onProgress(cached ? `Preparing the ${label}` : `Downloading the ${label} (first run only)`);
     const cache = await cacheEnsure({ ...template, remoteUrl });
@@ -70,4 +79,4 @@ async function copyBackendTemplate(resolved, dest) {
     return [];
 }
 
-module.exports = { resolveBackendTemplate, copyBackendTemplate, isPending };
+module.exports = { resolveBackendTemplate, copyBackendTemplate, isPending, pendingProblem, localTemplateProblem };

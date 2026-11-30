@@ -19,10 +19,15 @@ async function connect(options) {
     return { client, close: () => client.close() };
 }
 
-test('lists the six tools and describes the contract', async () => {
-    const { client, close } = await connect({});
+test('lists the ten tools and describes the contract', async (t) => {
+    const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'cmpose-srv-cache-'));
+    t.after(() => fs.remove(cacheDir));
+    const { client, close } = await connect({ cacheDir });
     const { tools } = await client.listTools();
-    assert.deepStrictEqual(tools.map((t) => t.name).sort(), ['backend_describe', 'backend_generate', 'cmp_describe', 'cmp_generate', 'game_describe', 'game_generate']);
+    assert.deepStrictEqual(tools.map((x) => x.name).sort(), [
+        'backend_describe', 'backend_generate', 'backend_validate', 'cache_clear',
+        'cmp_describe', 'cmp_generate', 'cmp_validate', 'game_describe', 'game_generate', 'game_validate'
+    ]);
     const r = await client.callTool({ name: 'cmp_describe', arguments: {} });
     assert.strictEqual(r.structuredContent.template.ref, core.pins.cmp.ref);
     assert.strictEqual(r.structuredContent.contract.limits.rateLimitMax, undefined);

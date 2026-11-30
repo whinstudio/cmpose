@@ -49,8 +49,9 @@ Generating needs only Node.js and git. To build the result:
 
 ## How it works
 
-`@cmpose/mcp` is a local stdio MCP server with six tools (`cmp_describe`, `cmp_generate`, `game_describe`,
-`game_generate`, `backend_describe`, `backend_generate`); `@cmpose/core` is the generator library behind it.
+`@cmpose/mcp` is a local stdio MCP server with ten tools (`cmp_describe`, `cmp_validate`, `cmp_generate`,
+`game_describe`, `game_validate`, `game_generate`, `backend_describe`, `backend_validate`, `backend_generate` and
+`cache_clear`); `@cmpose/core` is the generator library behind it.
 
 Generation runs entirely on your machine, with no upload. The first generation downloads the pinned template from
 GitHub into `$XDG_CACHE_HOME/cmpose` when `XDG_CACHE_HOME` is set, else `~/.cache/cmpose` (override: `CMPOSE_CACHE_DIR`).
@@ -90,22 +91,31 @@ VS Code uses a slightly different file: see [packages/mcp/README.md](packages/mc
 
 ## Compatibility
 
-From 1.0.0 the MCP tools follow semantic versioning. The current major is 2.x (2.0.0 removed the
-game `uiTheme` flag). Each `@cmpose/mcp` release depends on the `@cmpose/core` release of the same
-version and pins one tag of each template, so a given version always generates the same project.
+From 1.0.0 the MCP tools follow semantic versioning. The current major is 3.x. Each `@cmpose/mcp`
+release depends on the `@cmpose/core` release of the same version and pins one tag of each
+template, so a given version always generates the same project.
 
-- **Stable in 2.x:** the six tool names; every input field listed in
+- **Stable in 3.x:** the tool names; every input field listed in
   [packages/mcp/README.md](packages/mcp/README.md#tools), its accepted values and its
   default (the `featuresConfig` keys, the game `flags`, the backend options); the fields of each
-  tool's structured result.
-- **A 2.x release may:** add optional fields, flags or values; accept input an earlier release
-  refused; add warnings; move the pinned templates to newer tags (the release notes say what the
-  generated projects gain).
-- **Needs 3.0:** renaming or removing a field, flag or value; refusing input a 2.x release
-  accepted; changing a default.
+  tool's structured result; a refusal's shape (`structuredContent: { ok: false, errors }`, each
+  error `{ field, code, message, hint }`) and its `field` and `code` values.
+- **A 3.x release may:** add tools, optional fields, flags, values or error codes; accept input an
+  earlier release refused; add warnings; move the pinned templates to newer tags (the release
+  notes say what the generated projects gain).
+- **Needs 4.0:** renaming or removing a tool, field, flag, value or error code; refusing input a
+  3.x release accepted; changing a default.
 - **Not covered:** the contents of the generated projects (they follow the pinned templates),
-  the text of warnings and errors, and `templateRef` / `backendTemplateRef` pointing at a tag
-  other than the pinned one (accepted as is; an older tag may lack newer options).
+  the text of warnings, errors and hints, and `templateRef` / `backendTemplateRef` pointing at a
+  tag other than the pinned one (accepted as is; an older tag may lack newer options).
+
+For agents: call a `*_describe` tool first (options, rules, the pins and whether they are cached),
+then the matching `*_validate` with the planned input (nothing is downloaded or written), fix
+every field it names, and call `*_generate` with the same input. Read a refusal from
+`structuredContent.errors` (or the JSON text block after the human text): `field` is the input to
+change, `code` the kind of problem, `hint` what to send instead. A result's `modules`,
+`deepLinkScheme` and `recordPath` say what was generated. `cache_clear` drops the downloaded
+templates.
 
 ## Develop
 

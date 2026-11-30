@@ -10,6 +10,7 @@ const { BACKEND_PATHS } = require('../src/backendOption');
 const { TEST_SOURCE_SET_REGEX, BLANK_KEPT_TEST_DIRS } = require('../src/featureModules');
 const { validate } = require('../src/validate');
 const { generateCmpProject } = require('../src/generate');
+const { settingsModules } = require('../src/readmeService');
 const { fixtureCopy } = require('./backend-helpers');
 
 const BACKEND_TEMPLATE = { repo: 'https://example.invalid/backend-template.git', ref: 'backend-template-test', commit: 'c'.repeat(40) };
@@ -38,6 +39,10 @@ test('generates a showcase project in place and reports what it did', async () =
     assert.strictEqual(record.template.commit, 'a'.repeat(40));
     const settings = await fs.readFile(path.join(projectDir, 'settings.gradle.kts'), 'utf8');
     assert.match(settings, /rootProject\.name = "Demo"/);
+    // The modules settings.gradle.kts includes; the seed has no core/navigation DeepLinkHandler, so no scheme
+    assert.deepStrictEqual(summary.modules, settingsModules(settings));
+    assert.ok(summary.modules.length > 0 && summary.modules.every((m) => m.startsWith(':')), summary.modules.join(', '));
+    assert.strictEqual(summary.deepLinkScheme, null);
     await fs.remove(projectDir);
 });
 

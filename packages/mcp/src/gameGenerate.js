@@ -3,45 +3,97 @@ const path = require('path');
 const fs = require('fs-extra');
 const core = require('@cmpose/core');
 const { newWorkDir } = require('./workDirs');
-const { removeEmptyDir, targetProblem } = require('./generate');
-
-const fail = (text) => ({ isError: true, content: [{ type: 'text', text }] });
+const { removeEmptyDir, targetProblem, generatedFacts } = require('./generate');
+const { expandHome } = require('./paths');
+const { stepper } = require('./progress');
+const { cacheState } = require('./cache');
+const { fail, invalid, invalidField, valid, targetRefusal, outputDirProblem, refProblem } = require('./results');
 
 const NEXT_STEPS_GAME = [
     'Open the folder in Unity Hub with editor 6000.3.25f1 (Android and iOS Build Support modules).',
     'Press Play in the Boot scene, or build with File > Build Profiles.',
     'Read README.md for signing, IDs and the release checklist.'
 ];
+const TEMPLATE_REF_HINT = 'A game template tag such as the pinned one (game_describe template.ref), or leave it out.';
+
+// Everything game_generate checks before it downloads or writes anything; every problem is listed, the project folder
+// is checked once the rest is right. { ok: true, plan } or { ok: false, result }.
+async function checkGame(args) {
+    const { outputDir: givenOutputDir, templateRef, ...rest } = args || {};
+    const outputDir = expandHome(givenOutputDir);
+    const checked = core.game.validateGame(rest);
+    const errors = [outputDirProblem(outputDir), refProblem(templateRef, 'templateRef', TEMPLATE_REF_HINT), ...(checked.ok ? [] : checked.errors)]
+        .filter(Boolean);
+    if (errors.length) return { ok: false, result: invalid(errors) };
+    const target = path.join(outputDir, checked.value.projectName);
+    const taken = targetRefusal(await targetProblem(target));
+    if (taken) return { ok: false, result: taken };
+    return {
+        ok: true,
+        plan: { value: checked.value, outputDir, target, template: { repo: core.pins.game.repo, ref: templateRef || core.pins.game.ref } }
+    };
+}
+
+// The theme against a template's families (themes.json); a refusal, or null. A broken themes.json is left to
+// generateGame, which reports it as the generation failure it is.
+async function themeRefusal(templateDir, theme) {
+    let themes;
+    try {
+        themes = await core.game.readThemes(templateDir);
+    } catch (err) {
+        if (err instanceof core.game.ThemesFileError) return null;
+        throw err;
+    }
+    const checked = core.game.validateTheme(theme, themes);
+    return checked.ok ? null : invalidField(checked.field, checked.code, checked.error, core.game.hintFor(checked.field));
+}
+
+// game_validate: game_generate's checks without a download or a write. The theme is checked against the template's
+// families only when that template is already in the cache (game_describe puts it there); templateChecked says so.
+async function runGameValidate(args, { cacheDir } = {}) {
+    const checked = await checkGame(args);
+    if (!checked.ok) return checked.result;
+    const { value, target, template } = checked.plan;
+    const dir = cacheDir || core.templateCache.defaultCacheDir();
+    const cached = await core.templateCache.isCached({ ...template, cacheDir: dir });
+    if (cached) {
+        const refusal = await themeRefusal(core.templateCache.templateDir(dir, template.repo, template.ref), value.theme);
+        if (refusal) return refusal;
+    }
+    const text = [
+        `Valid: game_generate would write ${target} from ${template.repo}@${template.ref}.`,
+        ...(cached ? [] : ['The template is not cached yet: the theme is checked against its families at generation (game_describe caches it).'])
+    ].join('\n');
+    return valid(text, { projectDir: target, template, templateChecked: cached, settings: value });
+}
 
 // Validate → template cache → generate in a hidden sibling → rename into place.
 // Never overwrites anything and never leaves half a project behind.
+// onProgress(message, step, total): the template, then the generation.
 async function runGameGenerate(args, { cacheDir, remoteUrl, onProgress = () => { }, generatorVersion = null, now } = {}) {
-    const { outputDir, templateRef, ...rest } = args || {};
-    if (typeof outputDir !== 'string' || !path.isAbsolute(outputDir)) {
-        return fail('outputDir must be an absolute path (for example /path/to/projects).');
-    }
-    const checked = core.game.validateGame(rest);
-    if (!checked.ok) return fail(checked.error);
-    const value = checked.value;
-    const target = path.join(outputDir, value.projectName);
-    const problem = await targetProblem(target);
-    if (problem) return fail(problem);
+    const checked = await checkGame(args);
+    if (!checked.ok) return checked.result;
+    const { value, outputDir, target } = checked.plan;
+    const progress = stepper(onProgress, 2);
 
-    const template = { repo: core.pins.game.repo, ref: templateRef || core.pins.game.ref, cacheDir };
+    const template = { ...checked.plan.template, cacheDir };
     let cache;
     try {
         const cached = await core.templateCache.isCached(template);
-        onProgress(cached ? 'Preparing the template' : 'Downloading the template (first run only)');
+        progress(cached ? 'Preparing the template' : 'Downloading the template (first run only)');
         cache = await core.templateCache.ensure({ ...template, remoteUrl });
     } catch (err) {
         if (err instanceof core.TemplateFetchError || err instanceof TypeError) return fail(err.message);
         throw err;
     }
+    // Before anything is written: a family or font pair the template does not have
+    const refusal = await themeRefusal(cache.dir, value.theme);
+    if (refusal) return refusal;
 
     await fs.ensureDir(outputDir);
     const work = await newWorkDir(outputDir);
     try {
-        onProgress('Generating the project');
+        progress('Generating the project');
         await fs.copy(cache.dir, work);
         const source = { repo: core.pins.game.repo, ref: cache.ref, commit: cache.commit };
         // Called through core.game at call time (never destructured): the tests replace it to fail mid-generation
@@ -60,6 +112,9 @@ async function runGameGenerate(args, { cacheDir, remoteUrl, onProgress = () => {
             flags: summary.flags,
             features: summary.features,
             theme: summary.theme,
+            modules: summary.modules,
+            deepLinkScheme: summary.deepLinkScheme,
+            recordPath: path.join(target, core.generationRecord.RECORD_PATH),
             warnings: summary.warnings,
             nextSteps: NEXT_STEPS_GAME
         };
@@ -67,6 +122,7 @@ async function runGameGenerate(args, { cacheDir, remoteUrl, onProgress = () => {
             `Generated ${value.projectName} at ${target}`,
             `Template: ${source.repo}@${source.ref} (${String(source.commit).slice(0, 7)})`,
             ...(result.theme ? [`Theme: ${result.theme.family} (${result.theme.fontPair})`] : []),
+            ...generatedFacts(result),
             ...result.warnings.map((w) => `Warning: ${w}`),
             'Next steps:', ...NEXT_STEPS_GAME.map((s) => `- ${s}`)
         ].join('\n');
@@ -91,7 +147,8 @@ async function runGameDescribe({ cacheDir, remoteUrl } = {}) {
     }
     const facts = core.game.describeGame({ themes });
     if (unavailable) facts.themes.unavailable = unavailable;
+    facts.cache = await cacheState(cacheDir, ['game']);
     return { content: [{ type: 'text', text: JSON.stringify(facts, null, 2) }], structuredContent: facts };
 }
 
-module.exports = { runGameGenerate, runGameDescribe, NEXT_STEPS_GAME };
+module.exports = { runGameGenerate, runGameValidate, runGameDescribe, NEXT_STEPS_GAME };
