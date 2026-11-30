@@ -4,10 +4,10 @@ const fs = require('fs-extra');
 const core = require('@cmpose/core');
 const { newWorkDir } = require('./workDirs');
 const { DEFAULTS } = require('./describe');
-const { resolveBackendTemplate, copyBackendTemplate, pendingProblem } = require('./backendTemplate');
+const { resolveBackendTemplate, copyBackendTemplate, pendingProblem, localTemplateProblem } = require('./backendTemplate');
 const { expandHome } = require('./paths');
 const { stepper } = require('./progress');
-const { fail, invalid, invalidField, valid, targetRefusal, outputDirRefusal, refRefusal } = require('./results');
+const { fail, invalid, invalidField, valid, targetRefusal, outputDirProblem, refProblem, settingProblem } = require('./results');
 
 const NEXT_STEPS = [
     'Open the project folder in Android Studio (it writes local.properties with your Android SDK path).',
@@ -51,45 +51,48 @@ const localBackendWarning = (ref) => (ref === undefined ? LOCAL_BACKEND_WARNING
 const TEMPLATE_REF_HINT = 'A template tag such as the pinned one (cmp_describe template.ref), or leave it out.';
 const BACKEND_REF_HINT = 'A backend template tag such as the pinned one (cmp_describe backendTemplate.ref), or leave it out.';
 
-// Blank with backend: server/ comes from the backend template (validated value)
+// Blank with backend: server/ comes from the backend template
 const usesBackendTemplate = ({ templateType, featuresConfig }) =>
-    templateType === 'blank' && Boolean(featuresConfig) && featuresConfig.backend === true;
+    templateType === 'blank' && Boolean(featuresConfig) && typeof featuresConfig === 'object' && featuresConfig.backend === true;
 
 const minSdkRefusal = (problem, targetSdk) => invalidField('minSdk', 'out_of_range', problem,
     `A minSdk from ${core.limits.minSdkMin} to the template's target SDK (${targetSdk}).`);
 
-// Everything cmp_generate checks before it downloads or writes anything: the input (with the defaults), the refs and
-// the project folder. { ok: true, plan } or { ok: false, result } (the refusal to return).
-async function checkCmp(args, { backendTemplateDir = null } = {}) {
+// Everything cmp_generate checks before it downloads or writes anything: the input (with the defaults), the refs, the
+// local backend template setting and the project folder. Every problem is listed; the folder is checked once the rest
+// is right. templateTargetSdk: a cached template's target SDK, when known. { ok: true, plan } or { ok: false, result }.
+async function checkCmp(args, { backendTemplateDir = null, templateTargetSdk = null } = {}) {
     const { outputDir: givenOutputDir, templateRef, backendTemplateRef, ...rest } = args || {};
     const outputDir = expandHome(givenOutputDir);
     const options = coerceVersions(rest);
-    const refuse = (result) => ({ ok: false, result });
-    const dirProblem = outputDirRefusal(outputDir);
-    if (dirProblem) return refuse(dirProblem);
+    const errors = [outputDirProblem(outputDir)];
     const unknown = unknownFeaturesConfigKeys(options.featuresConfig);
     if (unknown.length > 0) {
-        return refuse(invalidField('featuresConfig', 'unknown_field',
+        errors.push(core.fieldError('featuresConfig', 'unknown_field',
             `Unknown featuresConfig key(s): ${unknown.join(', ')}. Valid keys: ${core.SCHEMA.featuresConfigKeys.join(', ')}.`,
             'Use only the keys cmp_describe lists under contract.featuresConfigKeys.'));
     }
-    const refProblem = refRefusal(templateRef, 'templateRef', TEMPLATE_REF_HINT);
-    if (refProblem) return refuse(refProblem);
-    const checked = core.validate({ ...DEFAULTS, ...options });
-    if (!checked.ok) return refuse(invalid(checked.errors));
+    errors.push(refProblem(templateRef, 'templateRef', TEMPLATE_REF_HINT));
+    const checked = core.validate({ ...DEFAULTS, ...options }, { templateTargetSdk });
+    if (!checked.ok) errors.push(...checked.errors);
+    // From the input as given, so the backend's own problems come with the others
+    const withBackend = usesBackendTemplate({ templateType: DEFAULTS.templateType, ...options });
+    if (withBackend) {
+        const backendRef = refProblem(backendTemplateRef, 'backendTemplateRef', BACKEND_REF_HINT);
+        errors.push(backendRef);
+        if (backendTemplateDir) {
+            errors.push(settingProblem(await localTemplateProblem(backendTemplateDir)));
+        } else if (!backendRef) {
+            const pending = pendingProblem(backendTemplateRef || core.pins.backend.ref, 'backendTemplateRef');
+            if (pending) errors.push(core.fieldError('backendTemplateRef', 'not_released', pending, BACKEND_REF_HINT));
+        }
+    }
+    const found = errors.filter(Boolean);
+    if (found.length) return { ok: false, result: invalid(found) };
     const value = checked.value;
-    const withBackend = usesBackendTemplate(value);
-    if (withBackend && backendTemplateRef !== undefined) {
-        const backendRefProblem = refRefusal(backendTemplateRef, 'backendTemplateRef', BACKEND_REF_HINT);
-        if (backendRefProblem) return refuse(backendRefProblem);
-    }
-    if (withBackend && !backendTemplateDir) {
-        const pending = pendingProblem(backendTemplateRef || core.pins.backend.ref, 'backendTemplateRef');
-        if (pending) return refuse(invalidField('backendTemplateRef', 'not_released', pending, BACKEND_REF_HINT));
-    }
     const target = path.join(outputDir, value.projectName);
     const taken = targetRefusal(await targetProblem(target));
-    if (taken) return refuse(taken);
+    if (taken) return { ok: false, result: taken };
     return {
         ok: true,
         plan: {
@@ -102,16 +105,16 @@ async function checkCmp(args, { backendTemplateDir = null } = {}) {
 // cmp_validate: cmp_generate's checks without a download or a write. The template's own check (minSdk against its
 // target SDK) runs only when that template is already in the cache; templateChecked says whether it did.
 async function runValidate(args, { cacheDir, backendTemplateDir = null } = {}) {
-    const checked = await checkCmp(args, { backendTemplateDir });
-    if (!checked.ok) return checked.result;
-    const { value, target, withBackend, backendTemplateRef, template } = checked.plan;
     const dir = cacheDir || core.templateCache.defaultCacheDir();
-    const cached = await core.templateCache.isCached({ ...template, cacheDir: dir });
-    if (cached) {
-        const versions = await core.readTemplateVersions(core.templateCache.templateDir(dir, template.repo, template.ref));
-        const sdkError = core.minSdkAboveTarget(value.minSdk, versions.targetSdk);
-        if (sdkError) return minSdkRefusal(sdkError, versions.targetSdk);
-    }
+    const givenRef = args && typeof args.templateRef === 'string' ? args.templateRef : undefined;
+    const template = { repo: core.pins.cmp.repo, ref: givenRef || core.pins.cmp.ref };
+    // A ref the cache refuses is reported by checkCmp; it is simply not cached here
+    const cached = await core.templateCache.isCached({ ...template, cacheDir: dir }).catch(() => false);
+    const templateTargetSdk = cached
+        ? (await core.readTemplateVersions(core.templateCache.templateDir(dir, template.repo, template.ref))).targetSdk : null;
+    const checked = await checkCmp(args, { backendTemplateDir, templateTargetSdk });
+    if (!checked.ok) return checked.result;
+    const { value, target, withBackend, backendTemplateRef } = checked.plan;
     let backendTemplate = null;
     if (withBackend) {
         backendTemplate = { repo: core.pins.backend.repo, ref: backendTemplateDir ? 'local' : (backendTemplateRef || core.pins.backend.ref) };

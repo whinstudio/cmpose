@@ -322,3 +322,49 @@ test('the README lists every validation code', async () => {
     const readme = await fs.readFile(path.join(__dirname, '..', 'README.md'), 'utf8');
     for (const code of Object.keys(core.VALIDATION_CODES)) assert.ok(readme.includes(`\`${code}\``), code);
 });
+
+// --- every problem at once, and the local backend template setting ---
+
+test('cmp, game and backend refusals list every problem, in validate and generate alike', async (t) => {
+    const outputDir = await tmp(t, 'cmpose-u-out-');
+    const client = await connect(t, { cacheDir: await tmp(t, 'cmpose-u-cache-') });
+    const both = async (kind, args) => {
+        const checked = await client.callTool({ name: `${kind}_validate`, arguments: args });
+        const generated = await client.callTool({ name: `${kind}_generate`, arguments: args });
+        assert.deepStrictEqual(checked.structuredContent, generated.structuredContent, kind);
+        return problems(checked);
+    };
+    assert.deepStrictEqual(await both('cmp', { ...CMP, outputDir: 'rel', projectName: 'Bad Name', packageName: 'com.example', templateRef: '../x' }),
+        [['outputDir', 'not_absolute'], ['templateRef', 'invalid_format'], ['projectName', 'has_spaces'], ['packageName', 'invalid_format']]);
+    assert.deepStrictEqual(await both('game', { ...GAME, outputDir, projectName: 'class', minSdk: '1', theme: { primary: 'red' } }),
+        [['projectName', 'keyword'], ['minSdk', 'out_of_range'], ['theme.primary', 'invalid_format']]);
+    // (a wrongly typed field is refused by the tool's input schema before these checks)
+    assert.deepStrictEqual(await both('backend', { ...BACKEND, outputDir, projectName: 'Notes 1', appName: 'Notes' }),
+        [['projectName', 'invalid_format'], ['appName', 'invalid_format']]);
+    assert.deepStrictEqual(await fs.readdir(outputDir), []);
+});
+
+test('the validate tools check CMPOSE_BACKEND_TEMPLATE_DIR as generation does, without writing', async (t) => {
+    const outputDir = await tmp(t, 'cmpose-u-out-');
+    const cacheDir = await tmp(t, 'cmpose-u-cache-');
+    const file = path.join(outputDir, 'not-a-dir.txt');
+    await fs.outputFile(file, 'x');
+    for (const backendTemplateDir of ['relative/checkout', path.join(outputDir, 'missing'), file]) {
+        const client = await connect(t, { cacheDir, backendTemplateDir });
+        const blank = { ...CMP, outputDir, templateType: 'blank', featuresConfig: { backend: true } };
+        for (const [name, args] of [['cmp_validate', blank], ['cmp_generate', blank], ['backend_validate', { ...BACKEND, outputDir }],
+            ['backend_generate', { ...BACKEND, outputDir }]]) {
+            const r = await client.callTool({ name, arguments: args });
+            assert.deepStrictEqual(problems(r), [['CMPOSE_BACKEND_TEMPLATE_DIR', 'invalid_setting']], `${name} ${backendTemplateDir}`);
+            assert.match(r.structuredContent.errors[0].message, /CMPOSE_BACKEND_TEMPLATE_DIR must be the absolute path of a backend template checkout/);
+        }
+        // With the setting wrong, other problems still come with it
+        const r = await client.callTool({ name: 'backend_validate', arguments: { ...BACKEND, outputDir, appName: 'api' } });
+        assert.deepStrictEqual(problems(r), [['appName', 'reserved'], ['CMPOSE_BACKEND_TEMPLATE_DIR', 'invalid_setting']]);
+        // Off for a showcase project: the setting does not matter
+        const showcase = await client.callTool({ name: 'cmp_validate', arguments: { ...CMP, outputDir } });
+        assert.strictEqual(showcase.structuredContent.ok, true);
+    }
+    assert.deepStrictEqual((await fs.readdir(outputDir)).sort(), ['not-a-dir.txt']);
+    assert.deepStrictEqual(await fs.readdir(cacheDir), []);
+});

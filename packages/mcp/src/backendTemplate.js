@@ -40,6 +40,13 @@ async function copyLocalTemplate(dir, dest) {
     return copy.dirty ? [LOCAL_DIRTY_WARNING] : [];
 }
 
+// Why the local checkout setting cannot be used (null = it can): it must name an existing directory by absolute path.
+// The checkout's contents (git, tracked files) are checked when it is copied.
+async function localTemplateProblem(templateDir) {
+    const stat = path.isAbsolute(templateDir) ? await fs.stat(templateDir).catch(() => null) : null;
+    return stat && stat.isDirectory() ? null : 'CMPOSE_BACKEND_TEMPLATE_DIR must be the absolute path of a backend template checkout.';
+}
+
 // The template source: a local checkout (templateDir / CMPOSE_BACKEND_TEMPLATE_DIR) or the template cache.
 // Throws TypeError (bad local path, PENDING pin) or core.TemplateFetchError (download).
 // refField names the caller's ref input in the PENDING hint; label names the template in the progress messages.
@@ -49,8 +56,8 @@ async function resolveBackendTemplate({
 }) {
     const repo = core.pins.backend.repo;
     if (templateDir) {
-        const stat = path.isAbsolute(templateDir) ? await fs.stat(templateDir).catch(() => null) : null;
-        if (!stat || !stat.isDirectory()) throw new TypeError('CMPOSE_BACKEND_TEMPLATE_DIR must be the absolute path of a backend template checkout.');
+        const problem = await localTemplateProblem(templateDir);
+        if (problem) throw new TypeError(problem);
         onProgress(`Preparing the local ${label}`);
         // A given ref was not what was copied: the record says local, the caller warns that the ref was ignored
         return { dir: templateDir, repo, ref: 'local', commit: null, local: true };
@@ -72,4 +79,4 @@ async function copyBackendTemplate(resolved, dest) {
     return [];
 }
 
-module.exports = { resolveBackendTemplate, copyBackendTemplate, isPending, pendingProblem };
+module.exports = { resolveBackendTemplate, copyBackendTemplate, isPending, pendingProblem, localTemplateProblem };

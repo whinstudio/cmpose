@@ -34,20 +34,29 @@ function targetRefusal(problem) {
     return problem ? invalidField('outputDir', 'target_exists', problem, TARGET_HINT) : null;
 }
 
-// outputDir must be absolute (after ~ expansion)
-function outputDirRefusal(outputDir) {
-    if (outputDir === undefined) return invalidField('outputDir', 'required', 'outputDir is required (an absolute path).', OUTPUT_DIR_HINT);
+// outputDir must be absolute (after ~ expansion): its problem as a fieldError, or null
+function outputDirProblem(outputDir) {
+    if (outputDir === undefined) return core.fieldError('outputDir', 'required', 'outputDir is required (an absolute path).', OUTPUT_DIR_HINT);
     if (typeof outputDir !== 'string' || !path.isAbsolute(outputDir)) {
-        return invalidField('outputDir', 'not_absolute', 'outputDir must be an absolute path (for example /path/to/projects).', OUTPUT_DIR_HINT);
+        return core.fieldError('outputDir', 'not_absolute', 'outputDir must be an absolute path (for example /path/to/projects).', OUTPUT_DIR_HINT);
     }
     return null;
 }
 
-// A template ref given by the caller must name a tag or branch (the cache refuses anything else later)
-function refRefusal(ref, field, hint) {
+// A template ref given by the caller must name a tag or branch (the cache refuses anything else later): a fieldError, or null
+function refProblem(ref, field, hint) {
     if (ref === undefined) return null;
     const problem = core.backend.templateRefProblem(ref, field);
-    return problem ? invalidField(field, 'invalid_format', problem, hint) : null;
+    return problem ? core.fieldError(field, 'invalid_format', problem, hint) : null;
 }
 
-module.exports = { fail, invalid, invalidField, valid, targetRefusal, outputDirRefusal, refRefusal, OUTPUT_DIR_HINT };
+const LOCAL_TEMPLATE_HINT = 'Set CMPOSE_BACKEND_TEMPLATE_DIR in the MCP server\'s environment to the absolute path of a backend ' +
+    'template checkout, or unset it to use the pinned tag.';
+
+// The local backend template setting's problem (localTemplateProblem's message) as a fieldError, or null
+const settingProblem = (message) => (message
+    ? core.fieldError('CMPOSE_BACKEND_TEMPLATE_DIR', 'invalid_setting', message, LOCAL_TEMPLATE_HINT) : null);
+
+module.exports = {
+    fail, invalid, invalidField, valid, targetRefusal, outputDirProblem, refProblem, settingProblem, OUTPUT_DIR_HINT
+};

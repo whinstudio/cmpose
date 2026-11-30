@@ -104,7 +104,8 @@ as one Docker container behind nginx. `sharing` adds spaces, roles and invitatio
   template (`template`, `backendTemplate`) and the local template cache (`cache`: its folder and,
   for each pinned template, whether it is cached and where). Agents call it first.
 - `cmp_validate`: takes `cmp_generate`'s input and runs its checks (the input, the template refs,
-  the project folder) without downloading or writing anything. It answers `ok` with the
+  `CMPOSE_BACKEND_TEMPLATE_DIR` when set and the backend is on, the project folder) without
+  downloading or writing anything. It answers `ok` with the
   normalised settings and the project path, or the refusal `cmp_generate` would give. The
   template's own check (`minSdk` against its target SDK) runs only when the template is already
   cached (`templateChecked`).
@@ -140,7 +141,7 @@ as one Docker container behind nginx. `sharing` adds spaces, roles and invitatio
   go, the security checklist, the quotas, the local runner and the deploy parts) and the cache
   state (`cache`). Agents call it first.
 - `backend_validate`: `backend_generate`'s checks without a download or a write, like
-  `cmp_validate`; every problem at once.
+  `cmp_validate` (`CMPOSE_BACKEND_TEMPLATE_DIR` included when set).
 - `backend_generate`: creates the backend. Required: `projectName` (letters only, up to 30),
   `appName` (the service name: 2 to 31 lowercase letters, digits or `-`, starting with a letter;
   not `api`, `health`, `admin` or `static`), `packageName` (e.g. `com.acme.notes`) and an
@@ -160,8 +161,11 @@ A refusal (`isError`) gives its problems three ways: as text, as a JSON text blo
 `hint` says what to send instead, and `code` is one of `invalid_type`, `required`,
 `invalid_value`, `invalid_format`, `too_long`, `has_spaces`, `reserved`, `keyword`,
 `out_of_range`, `too_many`, `duplicate`, `unknown_field`, `missing_field`, `not_applicable`,
-`needs_flag`, `not_absolute`, `target_exists` or `not_released`. `cmp_generate` and
-`game_generate` report the first problem, `backend_generate` every one.
+`needs_flag`, `not_absolute`, `target_exists`, `not_released` or `invalid_setting` (a server
+setting such as `CMPOSE_BACKEND_TEMPLATE_DIR` is wrong; `field` names it). Every tool reports
+every problem at once: one per broken field (for `ids` and `theme`, one per broken part); a
+check that needs another field (the derived `companyName`, blank-only `flags`, `ids` against the
+flags) waits until that field is right, and the project folder is checked last.
 
 Progress notifications (when the client sends a progress token) number the run's own steps:
 `total` is 2, or 3 for a blank CMP project with the backend (the server template, the template,

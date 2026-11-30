@@ -6,8 +6,8 @@ const { newWorkDir } = require('./workDirs');
 const { removeEmptyDir, targetProblem, generatedFacts } = require('./generate');
 const { expandHome } = require('./paths');
 const { stepper } = require('./progress');
-const { fail, invalid, invalidField, valid, targetRefusal } = require('./results');
-const { resolveBackendTemplate, copyBackendTemplate, pendingProblem } = require('./backendTemplate');
+const { fail, invalid, valid, targetRefusal, settingProblem } = require('./results');
+const { resolveBackendTemplate, copyBackendTemplate, pendingProblem, localTemplateProblem } = require('./backendTemplate');
 
 const NEXT_STEPS_BACKEND = [
     'Create .local-server/config.properties with firebaseProjectId=<your Firebase project id>, then run ./gradlew runLocal (port 18001).',
@@ -17,17 +17,24 @@ const NEXT_STEPS_BACKEND = [
 ];
 const TEMPLATE_REF_HINT = 'A backend template tag such as the pinned one (backend_describe template.ref), or leave it out.';
 
-// Everything backend_generate checks before it downloads or writes anything. { ok: true, plan } or { ok: false, result }.
-// templateDir: a local checkout (CMPOSE_BACKEND_TEMPLATE_DIR), which makes any ref (even a PENDING pin) irrelevant.
+// Everything backend_generate checks before it downloads or writes anything; every problem is listed, the project
+// folder is checked once the rest is right. { ok: true, plan } or { ok: false, result }.
+// templateDir: a local checkout (CMPOSE_BACKEND_TEMPLATE_DIR), checked like generation checks it; it makes any ref
+// (even a PENDING pin) irrelevant.
 async function checkBackend(args, { templateDir = null } = {}) {
     const input = args && typeof args === 'object' ? { ...args, outputDir: expandHome(args.outputDir) } : args;
     const checked = core.backend.validateBackend(input);
-    if (!checked.ok) return { ok: false, result: invalid(checked.errors) };
-    const value = checked.value;
-    if (!templateDir) {
-        const pending = pendingProblem(value.templateRef || core.pins.backend.ref, 'templateRef');
-        if (pending) return { ok: false, result: invalidField('templateRef', 'not_released', pending, TEMPLATE_REF_HINT) };
+    const errors = checked.ok ? [] : [...checked.errors];
+    if (templateDir) {
+        errors.push(settingProblem(await localTemplateProblem(templateDir)));
+    } else if (!errors.some((e) => e.field === 'templateRef')) {
+        const ref = (input && typeof input.templateRef === 'string' && input.templateRef) || core.pins.backend.ref;
+        const pending = pendingProblem(ref, 'templateRef');
+        if (pending) errors.push(core.fieldError('templateRef', 'not_released', pending, TEMPLATE_REF_HINT));
     }
+    const found = errors.filter(Boolean);
+    if (found.length) return { ok: false, result: invalid(found) };
+    const value = checked.value;
     const target = path.join(value.outputDir, value.projectName);
     const taken = targetRefusal(await targetProblem(target));
     if (taken) return { ok: false, result: taken };

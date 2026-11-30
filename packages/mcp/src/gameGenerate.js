@@ -7,7 +7,7 @@ const { removeEmptyDir, targetProblem, generatedFacts } = require('./generate');
 const { expandHome } = require('./paths');
 const { stepper } = require('./progress');
 const { cacheState } = require('./cache');
-const { fail, invalid, invalidField, valid, targetRefusal, outputDirRefusal, refRefusal } = require('./results');
+const { fail, invalid, invalidField, valid, targetRefusal, outputDirProblem, refProblem } = require('./results');
 
 const NEXT_STEPS_GAME = [
     'Open the folder in Unity Hub with editor 6000.3.25f1 (Android and iOS Build Support modules).',
@@ -16,20 +16,18 @@ const NEXT_STEPS_GAME = [
 ];
 const TEMPLATE_REF_HINT = 'A game template tag such as the pinned one (game_describe template.ref), or leave it out.';
 
-// Everything game_generate checks before it downloads or writes anything. { ok: true, plan } or { ok: false, result }.
+// Everything game_generate checks before it downloads or writes anything; every problem is listed, the project folder
+// is checked once the rest is right. { ok: true, plan } or { ok: false, result }.
 async function checkGame(args) {
     const { outputDir: givenOutputDir, templateRef, ...rest } = args || {};
     const outputDir = expandHome(givenOutputDir);
-    const refuse = (result) => ({ ok: false, result });
-    const dirProblem = outputDirRefusal(outputDir);
-    if (dirProblem) return refuse(dirProblem);
-    const refProblem = refRefusal(templateRef, 'templateRef', TEMPLATE_REF_HINT);
-    if (refProblem) return refuse(refProblem);
     const checked = core.game.validateGame(rest);
-    if (!checked.ok) return refuse(invalid(checked.errors));
+    const errors = [outputDirProblem(outputDir), refProblem(templateRef, 'templateRef', TEMPLATE_REF_HINT), ...(checked.ok ? [] : checked.errors)]
+        .filter(Boolean);
+    if (errors.length) return { ok: false, result: invalid(errors) };
     const target = path.join(outputDir, checked.value.projectName);
     const taken = targetRefusal(await targetProblem(target));
-    if (taken) return refuse(taken);
+    if (taken) return { ok: false, result: taken };
     return {
         ok: true,
         plan: { value: checked.value, outputDir, target, template: { repo: core.pins.game.repo, ref: templateRef || core.pins.game.ref } }
