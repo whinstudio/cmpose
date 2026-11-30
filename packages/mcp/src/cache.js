@@ -1,5 +1,6 @@
 'use strict';
 const core = require('@cmpose/core');
+const { invalid } = require('./results');
 
 // The template kinds and the pin each serves (cmp_generate, game_generate, backend_generate)
 const KINDS = Object.freeze(['cmp', 'game', 'backend']);
@@ -21,13 +22,22 @@ async function cacheState(cacheDir, kinds) {
     return { dir, templates };
 }
 
-// cache_clear: deletes the cached templates of one kind (every ref of its repo) or of every kind, and only inside
-// <cacheDir>/templates (templateCache.clear refuses anything that resolves elsewhere)
+const CACHE_DIR_HINT = 'Set CMPOSE_CACHE_DIR (or XDG_CACHE_HOME) in the MCP server\'s environment to an absolute path, or unset it.';
+
+// cache_clear: deletes the cached templates of one kind (every ref of its pinned repo) or of the three kinds, never any
+// other entry of <cacheDir>/templates (templateCache.clear also refuses anything that resolves outside it). A relative
+// cache dir (CMPOSE_CACHE_DIR=.) is refused: it would point into whatever folder the server runs in.
 async function runCacheClear({ kind } = {}, { cacheDir } = {}) {
     const dir = resolveCacheDir(cacheDir);
-    const { removed, refused } = kind === undefined
-        ? await core.templateCache.clear({ cacheDir: dir })
-        : await core.templateCache.clear({ cacheDir: dir, repo: core.pins[kind].repo });
+    const repos = (kind === undefined ? KINDS : [kind]).map((k) => core.pins[k].repo);
+    let cleared;
+    try {
+        cleared = await core.templateCache.clear({ cacheDir: dir, repos });
+    } catch (err) {
+        if (!(err instanceof TypeError)) throw err;
+        return invalid([core.fieldError('CMPOSE_CACHE_DIR', 'invalid_setting', err.message, CACHE_DIR_HINT)]);
+    }
+    const { removed, refused } = cleared;
     const result = { dir, kind: kind || 'all', removed, refused };
     const text = [
         removed.length ? `Removed ${removed.length} cached template folder(s) from ${dir}:` : `Nothing cached to remove in ${dir}.`,

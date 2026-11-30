@@ -110,8 +110,16 @@ async function runValidate(args, { cacheDir, backendTemplateDir = null } = {}) {
     const template = { repo: core.pins.cmp.repo, ref: givenRef || core.pins.cmp.ref };
     // A ref the cache refuses is reported by checkCmp; it is simply not cached here
     const cached = await core.templateCache.isCached({ ...template, cacheDir: dir }).catch(() => false);
-    const templateTargetSdk = cached
-        ? (await core.readTemplateVersions(core.templateCache.templateDir(dir, template.repo, template.ref))).targetSdk : null;
+    let templateTargetSdk = null;
+    if (cached) {
+        try {
+            ({ targetSdk: templateTargetSdk } = await core.readTemplateVersions(core.templateCache.templateDir(dir, template.repo, template.ref)));
+        } catch (err) {
+            return invalid([core.fieldError('templateRef', 'template_unreadable',
+                `The cached template ${template.repo}@${template.ref} cannot be read: ${err.message}`,
+                'Run cache_clear with kind cmp, then call again: the template is downloaded afresh.')]);
+        }
+    }
     const checked = await checkCmp(args, { backendTemplateDir, templateTargetSdk });
     if (!checked.ok) return checked.result;
     const { value, target, withBackend, backendTemplateRef } = checked.plan;

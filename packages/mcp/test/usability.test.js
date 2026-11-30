@@ -134,12 +134,31 @@ test('cmp_validate checks minSdk against a cached template\'s target SDK', async
     assert.strictEqual(ok.structuredContent.templateChecked, true);
 });
 
+test('cmp_validate refuses a cached template it cannot read, by field and code', async (t) => {
+    const outputDir = await tmp(t, 'cmpose-u-out-');
+    const cacheDir = await tmp(t, 'cmpose-u-cache-');
+    const dir = core.templateCache.templateDir(cacheDir, core.pins.cmp.repo, core.pins.cmp.ref);
+    await fs.outputFile(path.join(dir, '.template-commit'), `${'a'.repeat(40)}\n`);
+    await fs.outputFile(path.join(dir, '.template-ref'), `refs/tags/${core.pins.cmp.ref}\n`);
+    const original = core.readTemplateVersions;
+    core.readTemplateVersions = async () => { throw new Error('EACCES: permission denied'); };
+    let r;
+    try {
+        r = await runValidate({ ...CMP, outputDir }, { cacheDir });
+    } finally {
+        core.readTemplateVersions = original;
+    }
+    assert.deepStrictEqual(problems(r), [['templateRef', 'template_unreadable']]);
+    assert.match(r.structuredContent.errors[0].message, /cannot be read: EACCES/);
+    assert.match(r.structuredContent.errors[0].hint, /cache_clear/);
+});
+
 test('cmp_validate with the backend names the backend template, and refuses a PENDING ref', async (t) => {
     const outputDir = await tmp(t, 'cmpose-u-out-');
     const blank = { ...CMP, outputDir, templateType: 'blank', featuresConfig: { backend: true } };
     let r = await runValidate(blank, { cacheDir: await tmp(t, 'cmpose-u-cache-') });
     assert.deepStrictEqual(r.structuredContent.backendTemplate, { repo: core.pins.backend.repo, ref: core.pins.backend.ref });
-    r = await runValidate({ ...blank, backendTemplateRef: 'backend-template-PENDING' }, {});
+    r = await runValidate({ ...blank, backendTemplateRef: 'backend-template-PENDING' }, { cacheDir: await tmp(t, 'cmpose-u-cache-') });
     assert.deepStrictEqual(problems(r), [['backendTemplateRef', 'not_released']]);
     r = await runValidate({ ...blank, backendTemplateRef: 'backend-template-PENDING' }, { cacheDir: await tmp(t, 'cmpose-u-cache-'), backendTemplateDir: outputDir });
     assert.deepStrictEqual(r.structuredContent.backendTemplate, { repo: core.pins.backend.repo, ref: 'local' });
@@ -226,7 +245,7 @@ test('every tool reads a leading ~ in outputDir as the home folder', async (t) =
         r = await runBackendValidate({ ...BACKEND, outputDir: '~/Projects' });
         assert.strictEqual(r.structuredContent.projectDir, path.join(home, 'Projects', 'NotesBackend'));
         assert.strictEqual(r.structuredContent.settings.outputDir, path.join(home, 'Projects'));
-        r = await runValidate({ ...CMP, outputDir: '~other/Projects' }, {});
+        r = await runValidate({ ...CMP, outputDir: '~other/Projects' }, { cacheDir: path.join(home, 'cache') });
         assert.deepStrictEqual(problems(r), [['outputDir', 'not_absolute']]);
     });
 
@@ -274,6 +293,9 @@ test('cache_clear removes one kind or every cached template, inside the cache on
         await fs.outputFile(path.join(core.templateCache.templateDir(cacheDir, core.pins[kind].repo, core.pins[kind].ref), '.template-commit'), 'x\n');
     }
     await fs.outputFile(path.join(cacheDir, 'keep.txt'), 'mine');
+    // Another tool's folder beside ours, and another repo's templates: never cmpose's to delete
+    await fs.outputFile(path.join(cacheDir, 'templates', 'other-tool', 'keep.txt'), 'theirs');
+    await fs.outputFile(path.join(cacheDir, 'templates', 'someone__else', 'keep.txt'), 'theirs');
     const client = await connect(t, { cacheDir });
     let r = await client.callTool({ name: 'cache_clear', arguments: { kind: 'game' } });
     assert.notStrictEqual(r.isError, true, r.content?.[0]?.text);
@@ -285,10 +307,24 @@ test('cache_clear removes one kind or every cached template, inside the cache on
     r = await client.callTool({ name: 'cache_clear', arguments: {} });
     assert.strictEqual(r.structuredContent.kind, 'all');
     assert.strictEqual(r.structuredContent.removed.length, 2);
-    assert.deepStrictEqual(await fs.readdir(path.join(cacheDir, 'templates')), []);
+    assert.deepStrictEqual((await fs.readdir(path.join(cacheDir, 'templates'))).sort(), ['other-tool', 'someone__else']);
+    assert.strictEqual(await fs.readFile(path.join(cacheDir, 'templates', 'other-tool', 'keep.txt'), 'utf8'), 'theirs');
     assert.ok(await fs.pathExists(path.join(cacheDir, 'keep.txt')));
     r = await client.callTool({ name: 'cache_clear', arguments: {} });
     assert.match(r.content[0].text, /^Nothing cached to remove/);
+    // A relative cache dir (CMPOSE_CACHE_DIR=.) is refused, nothing deleted
+    const here = await tmp(t, 'cmpose-u-cwd-');
+    await fs.outputFile(path.join(here, 'templates', core.pins.cmp.repo.replace('/', '__'), 'keep.txt'), 'project file');
+    const cwd = process.cwd();
+    process.chdir(here);
+    let relative;
+    try {
+        relative = await (await connect(t, { cacheDir: '.' })).callTool({ name: 'cache_clear', arguments: {} });
+    } finally {
+        process.chdir(cwd);
+    }
+    assert.deepStrictEqual(problems(relative), [['CMPOSE_CACHE_DIR', 'invalid_setting']]);
+    assert.ok(await fs.pathExists(path.join(here, 'templates', core.pins.cmp.repo.replace('/', '__'), 'keep.txt')));
     const refused = await client.callTool({ name: 'cache_clear', arguments: { kind: 'other' } }).catch((err) => ({ isError: true, content: [{ text: err.message }] }));
     assert.strictEqual(refused.isError, true);
 });

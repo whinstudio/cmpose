@@ -151,9 +151,10 @@ as one Docker container behind nginx. `sharing` adds spaces, roles and invitatio
   `CMPOSE_BACKEND_TEMPLATE_DIR` (the absolute path of a backend template checkout) generates
   from that checkout instead of the pinned tag.
 - `cache_clear`: deletes the cached templates so the next run downloads them again: `kind`
-  (`cmp`, `game` or `backend`, every cached tag of that template) or, without it, all of them.
-  It only ever deletes inside the cache's `templates/` folder (anything that resolves elsewhere
-  is refused and listed) and returns the removed folders.
+  (`cmp`, `game` or `backend`, every cached tag of that template) or, without it, the three.
+  It only ever deletes the cmpose template folders inside the cache's `templates/` folder (other
+  entries stay; anything that resolves elsewhere is refused and listed), refuses a relative cache
+  folder (`CMPOSE_CACHE_DIR`), and returns the removed folders.
 
 A refusal (`isError`) gives its problems three ways: as text, as a JSON text block and as
 `structuredContent: { ok: false, errors }`, each error being `{ field, code, message, hint }`:
@@ -161,8 +162,10 @@ A refusal (`isError`) gives its problems three ways: as text, as a JSON text blo
 `hint` says what to send instead, and `code` is one of `invalid_type`, `required`,
 `invalid_value`, `invalid_format`, `too_long`, `has_spaces`, `reserved`, `keyword`,
 `out_of_range`, `too_many`, `duplicate`, `unknown_field`, `missing_field`, `not_applicable`,
-`needs_flag`, `not_absolute`, `target_exists`, `not_released` or `invalid_setting` (a server
-setting such as `CMPOSE_BACKEND_TEMPLATE_DIR` is wrong; `field` names it). Every tool reports
+`needs_flag`, `not_absolute`, `target_exists`, `not_released`, `invalid_setting` (a server
+setting such as `CMPOSE_BACKEND_TEMPLATE_DIR` or `CMPOSE_CACHE_DIR` is wrong; `field` names it)
+or `template_unreadable` (the cached template cannot be read: `cache_clear` it). A value that is
+not a number or version at all is `invalid_format`; one outside the limits is `out_of_range`. Every tool reports
 every problem at once: one per broken field (for `ids` and `theme`, one per broken part); a
 check that needs another field (the derived `companyName`, blank-only `flags`, `ids` against the
 flags) waits until that field is right, and the project folder is checked last.

@@ -164,7 +164,8 @@ function createServer({ cacheDir, remoteUrl, backendTemplateDir = process.env.CM
 
     server.registerTool('cache_clear', {
         description: 'Delete the locally cached templates (the cmpose template cache only, nothing outside it), so the next run ' +
-            'downloads them again. kind: cmp, game or backend (every cached tag of that template); without it, all of them. ' +
+            'downloads them again. kind: cmp, game or backend (every cached tag of that template); without it, the three. ' +
+            'Only the cmpose template folders are deleted; other entries in the cache folder stay. ' +
             'Returns the removed folders. Do not call it while a generation is running.',
         inputSchema: { kind: z.enum(KINDS).optional().describe('cmp, game or backend; all when left out') }
     }, async (args) => runCacheClear(args, { cacheDir }));

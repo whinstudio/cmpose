@@ -15,7 +15,6 @@ const NEXT_STEPS_BACKEND = [
     `${core.backend.describeBackend().conventions.newFeature} Then go through SECURITY-CHECKLIST.md.`,
     'Read deploy/README.md for the server contract, the first deployment and updates.'
 ];
-const TEMPLATE_REF_HINT = 'A backend template tag such as the pinned one (backend_describe template.ref), or leave it out.';
 
 // Everything backend_generate checks before it downloads or writes anything; every problem is listed, the project
 // folder is checked once the rest is right. { ok: true, plan } or { ok: false, result }.
@@ -30,7 +29,7 @@ async function checkBackend(args, { templateDir = null } = {}) {
     } else if (!errors.some((e) => e.field === 'templateRef')) {
         const ref = (input && typeof input.templateRef === 'string' && input.templateRef) || core.pins.backend.ref;
         const pending = pendingProblem(ref, 'templateRef');
-        if (pending) errors.push(core.fieldError('templateRef', 'not_released', pending, TEMPLATE_REF_HINT));
+        if (pending) errors.push(core.fieldError('templateRef', 'not_released', pending, core.backend.HINTS.templateRef));
     }
     const found = errors.filter(Boolean);
     if (found.length) return { ok: false, result: invalid(found) };
