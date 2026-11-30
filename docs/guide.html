@@ -3182,7 +3182,8 @@ class FavoritesRepositoryImpl(@Provided private val favoriteUserDao: FavoriteUse
                             <code>GOOGLE_REVERSED_CLIENT_ID</code> in <code>Config.xcconfig</code>: Google Sign-In
                             returns to the app through that URL scheme
                             (<code>$(GOOGLE_REVERSED_CLIENT_ID)</code> in <code>Info.plist</code>). Sign in with
-                            Apple also needs your Apple team.</li>
+                            Apple also needs your Apple team. On Android it also needs a Services ID and a key: see
+                            <a href="#backend-apple-android">Sign in with Apple on Android</a>.</li>
                         <li>Build the iOS app signed, on the simulator too: Firebase keeps the session in the
                             keychain, and an unsigned build (<code>CODE_SIGNING_ALLOWED=NO</code>) fails every
                             sign-in with a keychain error (17995).</li>
@@ -3190,6 +3191,44 @@ class FavoritesRepositoryImpl(@Provided private val favoriteUserDao: FavoriteUse
                     <p>
                         Both config files are in <code>.gitignore</code>: they are per developer and are never
                         committed.
+                    </p>
+
+                    <h2 id="backend-apple-android">Sign in with Apple on Android</h2>
+                    <p>
+                        Android has no native Apple sign-in. The app opens Apple's page in a Custom Tab through
+                        Firebase (<code>OAuthProvider</code> <code>apple.com</code>), and Firebase finishes the
+                        sign-in. iOS uses the native sheet and needs only the Sign in with Apple capability and
+                        your Apple team. Android needs the setup below.
+                    </p>
+                    <p>
+                        In Apple Developer, under Certificates, Identifiers &amp; Profiles:
+                    </p>
+                    <ul style="list-style-type: disc; margin-left: 24px; color: var(--text-secondary);">
+                        <li>Make sure your App ID has Sign in with Apple turned on.</li>
+                        <li>Create a <strong>Services ID</strong> (Identifiers, then Services IDs), for example
+                            <code>com.example.app.signin</code>. Turn on Sign in with Apple and configure it: pick
+                            the App ID as primary, set the domain to
+                            <code>&lt;firebase-project-id&gt;.firebaseapp.com</code> and the return URL to
+                            <code>https://&lt;firebase-project-id&gt;.firebaseapp.com/__/auth/handler</code>.</li>
+                        <li>Create a <strong>key</strong> (Keys, then Sign in with Apple) linked to the App ID.
+                            Download the <code>.p8</code> file: Apple shows it only once. Note its Key ID and your
+                            Team ID.</li>
+                    </ul>
+                    <p>
+                        In the Firebase console, open Authentication, Sign-in method, Apple. Enter the Services ID,
+                        then fill the OAuth code flow configuration: your Apple team ID, the Key ID and the private
+                        key (the contents of the <code>.p8</code> file). The same fields serve the token revocation
+                        when a user deletes their account.
+                    </p>
+                    <p>
+                        Optional: to reach users who hide their email, register the Firebase sender
+                        (<code>noreply@&lt;firebase-project-id&gt;.firebaseapp.com</code>) under Apple's email
+                        sources for private email relay.
+                    </p>
+                    <p>
+                        To check it, tap Sign in with Apple on an Android device or emulator with Google Play. Apple's
+                        page opens and returns you signed in. A missing or wrong Services ID or return URL shows
+                        Apple's <code>invalid_client</code> or redirect error on that page.
                     </p>
 
                     <h2 id="backend-devices">Which devices reach the server</h2>
