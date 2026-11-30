@@ -1,0 +1,53 @@
+'use strict';
+const path = require('path');
+const core = require('@cmpose/core');
+
+// Tool results. A refusal (validation) carries its problems three ways: human text, the same problems as a JSON
+// text block (for clients that forward only content), and structuredContent { ok: false, errors } for clients that
+// read it. MCP's structuredContent needs no outputSchema (SDK 1.32.2 validates it only against a declared one).
+
+const fail = (text) => ({ isError: true, content: [{ type: 'text', text }] });
+
+function invalid(errors) {
+    const text = ['Invalid input:', ...errors.map((e) => `- ${e.field}: ${e.message}${e.hint ? `\n  Hint: ${e.hint}` : ''}`)].join('\n');
+    const structured = { ok: false, errors };
+    return {
+        isError: true,
+        content: [{ type: 'text', text }, { type: 'text', text: JSON.stringify(structured) }],
+        structuredContent: structured
+    };
+}
+
+const invalidField = (field, code, message, hint) => invalid([core.fieldError(field, code, message, hint)]);
+
+// A dry run that passed: what the generate tool would do, as text and as structuredContent
+function valid(summary, structured) {
+    const result = { ok: true, ...structured };
+    return { content: [{ type: 'text', text: summary }, { type: 'text', text: JSON.stringify(result) }], structuredContent: result };
+}
+
+const OUTPUT_DIR_HINT = 'An absolute folder path such as /path/to/projects; a leading ~ is your home folder (~/Projects).';
+const TARGET_HINT = 'Choose another outputDir or projectName: an existing non-empty folder (or a file) is never overwritten.';
+
+// The project folder's problem as a refusal (null when it is free or an empty directory)
+function targetRefusal(problem) {
+    return problem ? invalidField('outputDir', 'target_exists', problem, TARGET_HINT) : null;
+}
+
+// outputDir must be absolute (after ~ expansion)
+function outputDirRefusal(outputDir) {
+    if (outputDir === undefined) return invalidField('outputDir', 'required', 'outputDir is required (an absolute path).', OUTPUT_DIR_HINT);
+    if (typeof outputDir !== 'string' || !path.isAbsolute(outputDir)) {
+        return invalidField('outputDir', 'not_absolute', 'outputDir must be an absolute path (for example /path/to/projects).', OUTPUT_DIR_HINT);
+    }
+    return null;
+}
+
+// A template ref given by the caller must name a tag or branch (the cache refuses anything else later)
+function refRefusal(ref, field, hint) {
+    if (ref === undefined) return null;
+    const problem = core.backend.templateRefProblem(ref, field);
+    return problem ? invalidField(field, 'invalid_format', problem, hint) : null;
+}
+
+module.exports = { fail, invalid, invalidField, valid, targetRefusal, outputDirRefusal, refRefusal, OUTPUT_DIR_HINT };

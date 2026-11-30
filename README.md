@@ -49,8 +49,9 @@ Generating needs only Node.js and git. To build the result:
 
 ## How it works
 
-`@cmpose/mcp` is a local stdio MCP server with six tools (`cmp_describe`, `cmp_generate`, `game_describe`,
-`game_generate`, `backend_describe`, `backend_generate`); `@cmpose/core` is the generator library behind it.
+`@cmpose/mcp` is a local stdio MCP server with ten tools (`cmp_describe`, `cmp_validate`, `cmp_generate`,
+`game_describe`, `game_validate`, `game_generate`, `backend_describe`, `backend_validate`, `backend_generate` and
+`cache_clear`); `@cmpose/core` is the generator library behind it.
 
 Generation runs entirely on your machine, with no upload. The first generation downloads the pinned template from
 GitHub into `$XDG_CACHE_HOME/cmpose` when `XDG_CACHE_HOME` is set, else `~/.cache/cmpose` (override: `CMPOSE_CACHE_DIR`).
@@ -94,7 +95,7 @@ From 1.0.0 the MCP tools follow semantic versioning. The current major is 2.x (2
 game `uiTheme` flag). Each `@cmpose/mcp` release depends on the `@cmpose/core` release of the same
 version and pins one tag of each template, so a given version always generates the same project.
 
-- **Stable in 2.x:** the six tool names; every input field listed in
+- **Stable in 2.x:** the tool names; every input field listed in
   [packages/mcp/README.md](packages/mcp/README.md#tools), its accepted values and its
   default (the `featuresConfig` keys, the game `flags`, the backend options); the fields of each
   tool's structured result.

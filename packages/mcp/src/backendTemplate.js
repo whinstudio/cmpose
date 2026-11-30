@@ -7,6 +7,9 @@ const core = require('@cmpose/core');
 
 const { copyTrackedFiles, LOCAL_SKIP, NotACheckoutError } = core.backend;
 const isPending = (ref) => /-PENDING$/.test(ref);
+// Why a ref cannot be fetched yet (refField names the caller's ref input); null when it can
+const pendingProblem = (ref, refField) => (isPending(ref)
+    ? `The backend template is not released yet; pass ${refField} or set CMPOSE_BACKEND_TEMPLATE_DIR.` : null);
 // Secret files a checkout outside git may hold, skipped at every level (deploy/.env.example is the template's own)
 const isSecretName = (name) => name !== '.env.example' && (name === '.env' || name.endsWith('.env') || name.startsWith('.env.')
     || /\.(p8|pem|key)$/.test(name) || /^service-account.*\.json$/.test(name)
@@ -53,9 +56,8 @@ async function resolveBackendTemplate({
         return { dir: templateDir, repo, ref: 'local', commit: null, local: true };
     }
     const template = { repo, ref: templateRef || core.pins.backend.ref, cacheDir };
-    if (isPending(template.ref)) {
-        throw new TypeError(`The backend template is not released yet; pass ${refField} or set CMPOSE_BACKEND_TEMPLATE_DIR.`);
-    }
+    const pending = pendingProblem(template.ref, refField);
+    if (pending) throw new TypeError(pending);
     const cached = await core.templateCache.isCached(template);
     onProgress(cached ? `Preparing the ${label}` : `Downloading the ${label} (first run only)`);
     const cache = await cacheEnsure({ ...template, remoteUrl });
@@ -70,4 +72,4 @@ async function copyBackendTemplate(resolved, dest) {
     return [];
 }
 
-module.exports = { resolveBackendTemplate, copyBackendTemplate, isPending };
+module.exports = { resolveBackendTemplate, copyBackendTemplate, isPending, pendingProblem };

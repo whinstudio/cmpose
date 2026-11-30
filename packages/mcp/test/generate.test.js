@@ -232,18 +232,19 @@ async function backendSetup(t, { failGeneration = false } = {}) {
         if (!opts.backendTemplate) return original(value, opts);
         seen.push({ opts, files: await filesUnder(opts.backendTemplate.dir) });
         if (failGeneration) throw new Error('server placement failed');
-        return { warnings: [], templateType: value.templateType, features: value.features };
+        return { warnings: [], templateType: value.templateType, features: value.features, modules: [':shared'], deepLinkScheme: null };
     };
     t.after(() => { core.generateCmpProject = original; });
     const progress = [];
+    const steps = [];
     const run = (extra, opts = {}) => runGenerate(args(base.outputDir, extra),
-        { ...base.opts, cacheEnsure, onProgress: (m) => progress.push(m), ...opts });
+        { ...base.opts, cacheEnsure, onProgress: (m, step, total) => { progress.push(m); steps.push([step, total]); }, ...opts });
     const backendCalls = () => calls.filter((c) => c.repo === core.pins.backend.repo).map((c) => c.ref);
-    return { ...base, template, calls, backendCalls, seen, progress, run };
+    return { ...base, template, calls, backendCalls, seen, progress, steps, run };
 }
 
 test('backendOnFetchesThePinnedBackendTemplate', async (t) => {
-    const { outputDir, backendCalls, seen, progress, run } = await backendSetup(t);
+    const { outputDir, backendCalls, seen, progress, steps, run } = await backendSetup(t);
     const r = await run(BACKEND_ON);
     assert.notStrictEqual(r.isError, true, r.content?.[0]?.text);
     assert.deepStrictEqual(backendCalls(), [core.pins.backend.ref]);
@@ -264,6 +265,8 @@ test('backendOnFetchesThePinnedBackendTemplate', async (t) => {
     assert.deepStrictEqual(await leftovers(outputDir), []);
     assert.strictEqual(progress.length, 3, progress.join(' | '));
     assert.deepStrictEqual(progress, ['Downloading the server template (first run only)', 'Downloading the template (first run only)', 'Generating the project']);
+    // With the backend the run has three steps, and says so from the first
+    assert.deepStrictEqual(steps, [[1, 3], [2, 3], [3, 3]]);
 });
 
 test('aCustomRemoteUrlDoesNotRedirectTheServerTemplate', async (t) => {
@@ -307,7 +310,8 @@ test('pendingBackendPinIsRefused', async (t) => {
     const r = await run({ ...BACKEND_ON, backendTemplateRef: 'backend-template-PENDING' });
     assert.strictEqual(r.isError, true);
     // cmp_generate names its own field; backend_generate's hint (templateRef) is unchanged
-    assert.strictEqual(r.content[0].text, 'The backend template is not released yet; pass backendTemplateRef or set CMPOSE_BACKEND_TEMPLATE_DIR.');
+    assert.match(r.content[0].text, /^Invalid input:\n- backendTemplateRef: The backend template is not released yet; pass backendTemplateRef or set CMPOSE_BACKEND_TEMPLATE_DIR\.\n/);
+    assert.deepStrictEqual(r.structuredContent.errors.map((e) => [e.field, e.code]), [['backendTemplateRef', 'not_released']]);
     assert.deepStrictEqual(calls, []);
     assert.deepStrictEqual(seen, []);
     assert.deepStrictEqual(await fs.readdir(outputDir), []);

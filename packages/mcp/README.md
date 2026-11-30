@@ -3,8 +3,8 @@
 Ask your AI agent for a **Compose Multiplatform** app and get a real, buildable Android + iOS
 project on disk, generated locally from a tested template. It also generates **Unity** mobile
 games (Android + iOS) and standalone **Kotlin/Ktor backends**. This is a local stdio MCP
-server with six tools: `cmp_describe`, `cmp_generate`, `game_describe`, `game_generate`,
-`backend_describe` and `backend_generate`. It runs on your machine, with no account, no API key
+server with ten tools: a describe, a validate and a generate tool for each kind (`cmp_*`,
+`game_*`, `backend_*`) and `cache_clear`. It runs on your machine, with no account, no API key
 and no upload.
 
 > "Create a blank Compose Multiplatform app called Habits, package com.acme.habits, in
@@ -100,19 +100,31 @@ as one Docker container behind nginx. `sharing` adds spaces, roles and invitatio
 ## Tools
 
 - `cmp_describe`: the defaults, the options and the rules (name formats, limits, which option
-  needs which). Agents call it first.
+  needs which, the `appName` pattern under `appNameRules`), the pinned template and backend
+  template (`template`, `backendTemplate`) and the local template cache (`cache`: its folder and,
+  for each pinned template, whether it is cached and where). Agents call it first.
+- `cmp_validate`: takes `cmp_generate`'s input and runs its checks (the input, the template refs,
+  the project folder) without downloading or writing anything. It answers `ok` with the
+  normalised settings and the project path, or the refusal `cmp_generate` would give. The
+  template's own check (`minSdk` against its target SDK) runs only when the template is already
+  cached (`templateChecked`).
 - `cmp_generate`: creates the project. Required: `projectName` (letters only, up to 30),
   `appName` (up to 30 characters), `packageName` (e.g. `com.acme.habits`, up to 50 characters)
-  and an absolute `outputDir`. Optional: `templateType`, `features` (module names up to 20),
+  and an absolute `outputDir` (a leading `~` is your home folder). Optional: `templateType`, `features` (module names up to 20),
   `featuresConfig`, `minSdk` (24 to 36), `iosVersion` (15.0 to 26.2), `ci`, `templateRef`,
   `backendTemplateRef` (the backend template tag that `server/` comes from; blank with the
   backend only).
-  It returns the project path, the template version it used, warnings (e.g. test ad IDs to
-  replace) and next steps.
+  It returns the project path, the template version it used, the Gradle modules (`modules`),
+  the deep link scheme (`deepLinkScheme`, `null` for a template without deep links), the path of
+  `.cmpose/generation.json` (`recordPath`), warnings (e.g. test ad IDs to replace) and next steps.
 - `game_describe`: the Unity game generator's engine and editor version, template types,
   renders, flags and their dependencies, ID groups, defaults, limits and the pinned template's
   theme families (`themes`: `default` and each family's `id`, `title`, `suits` and `fontPairs`;
-  the first call downloads the template). Agents call it first.
+  the first call downloads the template), the `appName` rules and the cache state (`cache`).
+  Agents call it first.
+- `game_validate`: `game_generate`'s checks without a download or a write, like `cmp_validate`;
+  `theme` is checked against the template's families once the template is cached
+  (`game_describe` caches it).
 - `game_generate`: creates the game. Required: `projectName` (1 to 30 letters or digits,
   starting with a letter), `appName` (up to 30 characters), `packageName` (e.g.
   `com.acme.skyhopper`, at least 3 segments, up to 50 characters) and an absolute `outputDir`.
@@ -120,18 +132,40 @@ as one Docker container behind nginx. `sharing` adds spaces, roles and invitatio
   capitalized), `templateType`, `render`, `flags`, `features` (module names: 1 to 20 lowercase
   letters or digits, starting with a letter), `minSdk` (25 to 36), `iosVersion` (15.0 to 26.2,
   written as `major.minor`), `ids`, `theme`, `templateRef`. It never overwrites a non-empty
-  folder. The result names the applied theme (`theme`) and lists colour fallbacks among the
-  warnings.
+  folder. The result names the applied theme (`theme`), lists colour fallbacks among the
+  warnings, and gives `modules` (the `Core/` and `Features/` folders), `deepLinkScheme` and
+  `recordPath`.
 - `backend_describe`: the backend generator's options, `appName` rules, the project anatomy and
   the conventions to follow when adding code (protected routes, the 404 rule, where features
-  go, the security checklist, the quotas, the local runner and the deploy parts). Agents call it first.
+  go, the security checklist, the quotas, the local runner and the deploy parts) and the cache
+  state (`cache`). Agents call it first.
+- `backend_validate`: `backend_generate`'s checks without a download or a write, like
+  `cmp_validate`; every problem at once.
 - `backend_generate`: creates the backend. Required: `projectName` (letters only, up to 30),
   `appName` (the service name: 2 to 31 lowercase letters, digits or `-`, starting with a letter;
   not `api`, `health`, `admin` or `static`), `packageName` (e.g. `com.acme.notes`) and an
   absolute `outputDir`. Optional: `sharing` (default `false`), `sample` (the sample items
-  feature, default `true`), `templateRef`. It never overwrites a non-empty folder.
+  feature, default `true`), `templateRef`. It never overwrites a non-empty folder. The result
+  gives `modules` (the packages under the app package), `recordPath` and `deepLinkScheme: null`.
   `CMPOSE_BACKEND_TEMPLATE_DIR` (the absolute path of a backend template checkout) generates
   from that checkout instead of the pinned tag.
+- `cache_clear`: deletes the cached templates so the next run downloads them again: `kind`
+  (`cmp`, `game` or `backend`, every cached tag of that template) or, without it, all of them.
+  It only ever deletes inside the cache's `templates/` folder (anything that resolves elsewhere
+  is refused and listed) and returns the removed folders.
+
+A refusal (`isError`) gives its problems three ways: as text, as a JSON text block and as
+`structuredContent: { ok: false, errors }`, each error being `{ field, code, message, hint }`:
+`field` is the input to fix (`featuresConfig.room`, `ids.admob.iosAppId`, `theme.family` …),
+`hint` says what to send instead, and `code` is one of `invalid_type`, `required`,
+`invalid_value`, `invalid_format`, `too_long`, `has_spaces`, `reserved`, `keyword`,
+`out_of_range`, `too_many`, `duplicate`, `unknown_field`, `missing_field`, `not_applicable`,
+`needs_flag`, `not_absolute`, `target_exists` or `not_released`. `cmp_generate` and
+`game_generate` report the first problem, `backend_generate` every one.
+
+Progress notifications (when the client sends a progress token) number the run's own steps:
+`total` is 2, or 3 for a blank CMP project with the backend (the server template, the template,
+the generation).
 
 ## How it works
 
