@@ -1,5 +1,5 @@
 'use strict';
-const { validateBackend, templateRefProblem } = require('./validate');
+const { validateBackend, templateRefProblem, HINTS } = require('./validate');
 const { BACKEND_SCHEMA, backendContractVersion } = require('./contract');
 const { applyMarkerOption, applySharingOption, applySampleOption, removeResolverTools, resolveContent } = require('./options');
 const { applyBackendIdentity } = require('./identity');
@@ -12,6 +12,8 @@ const { copyTrackedFiles, LOCAL_SKIP, NotACheckoutError } = require('./checkout'
 module.exports = {
     validateBackend,
     templateRefProblem,
+    // the hint each backend input field's problem carries
+    HINTS,
     BACKEND_SCHEMA,
     backendContractVersion,
     applyMarkerOption,

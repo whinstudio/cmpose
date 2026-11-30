@@ -22,7 +22,8 @@ const CODES = Object.freeze({
     not_absolute: 'the path must be absolute',
     target_exists: 'the project folder already exists and is not empty (or is a file)',
     not_released: 'the pinned template is not released yet',
-    invalid_setting: 'a server setting (an environment variable such as CMPOSE_BACKEND_TEMPLATE_DIR) is wrong; field names it'
+    invalid_setting: 'a server setting (an environment variable such as CMPOSE_BACKEND_TEMPLATE_DIR) is wrong; field names it',
+    template_unreadable: 'the cached template cannot be read (clear the cache and try again)'
 });
 
 function fieldError(field, code, message, hint) {

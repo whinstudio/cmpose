@@ -492,12 +492,15 @@ async function verifyImages(projectPath, input, packagePath, problems) {
     }
 }
 
+// core/navigation's deep link handler in a project whose package path is packagePath (com/example/app), relative
+const deepLinkHandlerPath = (packagePath) => `core/navigation/src/commonMain/kotlin/${packagePath}/core/navigation/DeepLinkHandler.kt`;
+
 // Deep link: a project with core/navigation's DeepLinkHandler registers its scheme (the project name in
 // lower case) in the manifest's VIEW filter and the plist's CFBundleURLSchemes, and both platforms hand
 // the link to the shared handleDeepLink; showcase keeps its user and settings routes. Keyed on the
 // handler, which no removal path deletes, so a pre-deeplink template (staging, an older tag) is not checked.
 async function verifyDeepLinks(projectPath, input, packagePath, problems) {
-    const handlerRel = `core/navigation/src/commonMain/kotlin/${packagePath}/core/navigation/DeepLinkHandler.kt`;
+    const handlerRel = deepLinkHandlerPath(packagePath);
     if (!(await fs.pathExists(path.join(projectPath, handlerRel)))) return;
 
     const scheme = input.projectName.toLowerCase();
@@ -900,4 +903,4 @@ async function verifyGeneratedProject(projectPath, input, { serverImageCheck, en
     }
 }
 
-module.exports = { verifyGeneratedProject, verifyBackend, verifyFeatureMarkers, verifyAppVersion, checkServerImage, resolveServerImageCheck, SERVER_IMAGE_ENV };
+module.exports = { verifyGeneratedProject, deepLinkHandlerPath, verifyBackend, verifyFeatureMarkers, verifyAppVersion, checkServerImage, resolveServerImageCheck, SERVER_IMAGE_ENV };

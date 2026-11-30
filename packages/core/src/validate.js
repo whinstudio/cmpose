@@ -100,11 +100,18 @@ function validate(input, { limits = LIMITS, templateTargetSdk = null } = {}) {
         // The template's target SDK right after the range check (the hosted generator's order)
         const sdkError = minSdkAboveTarget(minSdk, templateTargetSdk);
         check('minSdk', [
+            // Not a number at all is a format problem; a number outside the limits a range one (same message)
+            [() => /^\d+$/.test(minSdk), 'invalid_format', PV.messages.minSdkInvalid],
             [() => PV.validateMinSdk(minSdk), 'out_of_range', PV.messages.minSdkInvalid],
             [() => !sdkError, 'out_of_range', sdkError]
         ]);
     }
-    if (iosVersion !== undefined) check('iosVersion', [[() => PV.validateIosVersion(iosVersion), 'out_of_range', PV.messages.iosVersionInvalid]]);
+    if (iosVersion !== undefined) {
+        check('iosVersion', [
+            [() => PV.patterns.iosVersionFormat.test(iosVersion), 'invalid_format', PV.messages.iosVersionInvalid],
+            [() => PV.validateIosVersion(iosVersion), 'out_of_range', PV.messages.iosVersionInvalid]
+        ]);
+    }
 
     // Blank's featuresConfig gets the defaults and the dependency rules; showcase ignores it
     let normalizedFeaturesConfig = featuresConfig;

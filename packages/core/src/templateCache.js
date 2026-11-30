@@ -66,22 +66,24 @@ const isInside = (root, p) => {
     return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
 };
 
-// Deletes cached templates: every ref of one repo, or (without repo) everything under <cacheDir>/templates.
-// Never anything else: <cacheDir>/templates must be a real directory, and an entry that resolves outside it (a
-// symlink pointing elsewhere) is refused, not followed. Returns { removed, refused } (absolute paths).
-async function clear({ cacheDir = defaultCacheDir(), repo } = {}) {
-    if (repo !== undefined && (!REPO_RE.test(repo) || repo.split('/').some((p) => p === '.' || p === '..'))) {
-        throw new TypeError(`invalid template repo: ${repo}`);
-    }
-    const root = path.resolve(cacheDir, TEMPLATES_DIR);
+const validRepo = (repo) => typeof repo === 'string' && REPO_RE.test(repo) && !repo.split('/').some((p) => p === '.' || p === '..');
+
+// Deletes the cached templates of the given repos (every ref of each): only <cacheDir>/templates/<owner>__<name> for
+// those repos, never another entry of templates/ (another tool may share the folder). cacheDir must be absolute.
+// <cacheDir>/templates must be a real directory, and an entry that resolves outside it (a symlink pointing elsewhere)
+// is refused, not followed. Returns { removed, refused } (absolute paths). Throws TypeError on a bad cacheDir or repo.
+async function clear({ cacheDir = defaultCacheDir(), repos } = {}) {
+    if (typeof cacheDir !== 'string' || !path.isAbsolute(cacheDir)) throw new TypeError(`the cache dir must be an absolute path: ${cacheDir}`);
+    if (!Array.isArray(repos) || repos.length === 0) throw new TypeError('clear needs the repos whose templates to delete');
+    for (const repo of repos) if (!validRepo(repo)) throw new TypeError(`invalid template repo: ${repo}`);
+    const root = path.join(cacheDir, TEMPLATES_DIR);
     const rootStat = await fs.lstat(root).catch(() => null);
     if (!rootStat) return { removed: [], refused: [] };
     if (!rootStat.isDirectory()) return { removed: [], refused: [root] };
     const realRoot = await fs.realpath(root);
-    const names = repo === undefined ? await fs.readdir(root) : [repoDirName(repo)];
     const removed = [];
     const refused = [];
-    for (const name of names.sort()) {
+    for (const name of [...new Set(repos.map(repoDirName))].sort()) {
         const entry = path.join(root, name);
         if (!isInside(root, entry) || !(await fs.lstat(entry).catch(() => null))) continue;
         const real = await fs.realpath(entry).catch(() => null);

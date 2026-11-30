@@ -41,7 +41,7 @@ function templateRefProblem(ref, field = 'templateRef') {
 }
 
 // What to send instead, by field
-const HINTS = {
+const HINTS = Object.freeze({
     input: 'Send the arguments as one JSON object.',
     projectName: `Letters only (a-z, A-Z), up to ${PV.MAX_LENGTH_PROJECT_NAME} characters, e.g. NotesBackend.`,
     appName: `The service name: ${S.appName.pattern} (2-31 lowercase letters, digits or -), e.g. notes-api; ` +
@@ -52,7 +52,7 @@ const HINTS = {
     sharing: 'Use true or false.',
     sample: 'Use true or false.',
     templateRef: 'A backend template tag such as the pinned one (backend_describe template.ref), or leave it out.'
-};
+});
 
 // Every problem as a fieldError ({ field, code, message, hint }); the value holds only the known fields (sharing
 // defaults to false, sample to true)
@@ -95,4 +95,4 @@ function validateBackend(input) {
     return { ok: true, value };
 }
 
-module.exports = { validateBackend, templateRefProblem, appNameProblem };
+module.exports = { validateBackend, templateRefProblem, appNameProblem, HINTS };

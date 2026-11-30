@@ -40,6 +40,9 @@ test('rule errors carry the validator messages, the field, a code and a hint', (
     failure(validate({ ...base, appName: 'My <App>' }), 'appName', 'invalid_format', PV.messages.appNameInvalid);
     failure(validate({ ...base, minSdk: '10' }), 'minSdk', 'out_of_range', PV.messages.minSdkInvalid);
     failure(validate({ ...base, iosVersion: '9.0' }), 'iosVersion', 'out_of_range', PV.messages.iosVersionInvalid);
+    failure(validate({ ...base, iosVersion: 'abc' }), 'iosVersion', 'invalid_format', PV.messages.iosVersionInvalid);
+    failure(validate({ ...base, minSdk: 'abc' }), 'minSdk', 'invalid_format', PV.messages.minSdkInvalid);
+    failure(validate({ ...base, minSdk: '123' }), 'minSdk', 'out_of_range', PV.messages.minSdkInvalid);
     failure(validate({ ...base, features: ['a', 'b', 'c', 'd'] }), 'features', 'too_many', PV.messages.maxModulesReached);
     failure(validate({ ...base, features: ['a', 'a'] }), 'features', 'duplicate', PV.messages.moduleNameDuplicate);
     failure(validate({ ...base, features: ['a'.repeat(21)] }), 'features', 'too_long', PV.messages.moduleNameTooLong);
