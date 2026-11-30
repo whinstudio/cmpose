@@ -4,7 +4,7 @@ const os = require('os');
 const path = require('path');
 const fs = require('fs-extra');
 
-const { renderRequirements, renderModules, replaceBetweenMarkers, removeMarkedBlock, fillReadme } = require('../src/readmeService');
+const { renderRequirements, renderModules, settingsModules, replaceBetweenMarkers, removeMarkedBlock, fillReadme } = require('../src/readmeService');
 const { setLogger } = require('../src/log');
 
 const VERSIONS = { jdk: '21', kotlin: '2.3.21', composeMultiplatform: '1.11.1', agp: '9.2.1', gradle: '9.7.0', compileSdk: '36', targetSdk: '36' };
@@ -302,4 +302,10 @@ test('renderModules describes core/insights', () => {
     const out = renderModules(['include(":shared")', 'include(":core:insights")'].join('\n'));
 
     assert.ok(out.includes('- `:core:insights`: Firebase Crashlytics + Analytics (off until the Firebase config files are added)'), out);
+});
+
+test('settingsModules lists every included path with a leading colon, in file order', () => {
+    const settings = 'rootProject.name = "X"\ninclude(":androidApp")\ninclude("shared", ":core:network")\n  include(":feature:home:presentation")\n// include(":gone")\n';
+    assert.deepEqual(settingsModules(settings), [':androidApp', ':shared', ':core:network', ':feature:home:presentation']);
+    assert.deepEqual(settingsModules(''), []);
 });

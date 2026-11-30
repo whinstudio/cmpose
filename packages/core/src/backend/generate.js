@@ -19,6 +19,19 @@ const DEPENDABOT_SNAPSHOT_FILE = path.join('.github', 'dependabot.yml.template')
 
 const LEFTOVERS = ['.git', COMMIT_FILE_NAME, REF_FILE_NAME, 'LICENSE', path.join('tools', 'gate.sh'), path.join('tools', 'TEMPLATE.md')];
 
+// The project's code modules: the packages under src/main/kotlin/<package>/, with feature/<name> one each
+async function backendModules(projectDir, packageName) {
+    const root = path.join(projectDir, 'src', 'main', 'kotlin', ...packageName.split('.'));
+    const dirs = async (dir) => (await fs.readdir(dir, { withFileTypes: true }).catch(() => []))
+        .filter((e) => e.isDirectory()).map((e) => e.name).sort();
+    const modules = [];
+    for (const name of await dirs(root)) {
+        if (name === 'feature') modules.push(...(await dirs(path.join(root, name))).map((f) => `feature/${f}`));
+        else modules.push(name);
+    }
+    return modules;
+}
+
 // Turns a fresh backend template copy (projectDir) into the requested project, in place. value: validateBackend().value.
 // templateRef and templateCommit default to the cache's markers. Throws when a step fails or the result fails verification.
 async function generateBackend(value, { projectDir, templateRef = null, templateCommit = null, generatorVersion = null, now = new Date() }) {
@@ -54,7 +67,7 @@ async function generateBackend(value, { projectDir, templateRef = null, template
     // 4. a broken project is never returned
     const problems = await verifyBackendProject(projectDir, value);
     if (problems.length) throw new Error(`backend verification failed: ${problems.join('; ')}`);
-    return { sharing: value.sharing, sample: value.sample, record };
+    return { sharing: value.sharing, sample: value.sample, record, modules: await backendModules(projectDir, value.packageName) };
 }
 
-module.exports = { generateBackend };
+module.exports = { generateBackend, backendModules };

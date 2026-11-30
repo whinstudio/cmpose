@@ -54,11 +54,16 @@ function renderRequirements(versions, { minSdk, iosVersion }) {
 const SERVER_LINE = '- `server/`: Ktor server from the cmpose backend template (an included build): sign-in check, spaces, sharing, files; '
     + '`./gradlew :server:runLocal`; deploying: `server/deploy/README.md`';
 
-// serverDir: whether the project has server/ (the settings include it only when it is there)
-function renderModules(settingsContent, { serverDir = false } = {}) {
-    const paths = [...settingsContent.matchAll(/^\s*include\(([^)]*)\)/gm)]
+// The Gradle module paths settings.gradle.kts includes (:androidApp, :core:network, :feature:home:presentation, ...)
+function settingsModules(settingsContent) {
+    return [...settingsContent.matchAll(/^\s*include\(([^)]*)\)/gm)]
         .flatMap((m) => [...m[1].matchAll(/"(:?[^"]+)"/g)].map((q) => q[1]))
         .map((p) => (p.startsWith(':') ? p : `:${p}`));
+}
+
+// serverDir: whether the project has server/ (the settings include it only when it is there)
+function renderModules(settingsContent, { serverDir = false } = {}) {
+    const paths = settingsModules(settingsContent);
     const lines = [];
     if (paths.includes(':androidApp')) lines.push('- `:androidApp`: Android entry point (Application, Activity)');
     if (paths.includes(':shared')) {
@@ -114,4 +119,4 @@ async function fillReadme(projectPath, { versions, minSdk, iosVersion }) {
     }
 }
 
-module.exports = { renderRequirements, renderModules, replaceBetweenMarkers, removeMarkedBlock, fillReadme };
+module.exports = { renderRequirements, renderModules, settingsModules, replaceBetweenMarkers, removeMarkedBlock, fillReadme };
