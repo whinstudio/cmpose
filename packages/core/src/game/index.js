@@ -1,5 +1,5 @@
 'use strict';
-const { validateGame } = require('./validate');
+const { validateGame, hintFor } = require('./validate');
 const { GAME_SCHEMA, gameContractFacts, gameContractVersion } = require('./contract');
 const { generateGame } = require('./generate');
 const { describeGame } = require('./describe');
@@ -15,6 +15,8 @@ const { derivePalette } = require('./themeColors');
 
 module.exports = {
     validateGame,
+    // the hint a validation problem's field carries (also for validateTheme's fields)
+    hintFor,
     generateGame,
     describeGame,
     GAME_SCHEMA,

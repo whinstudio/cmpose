@@ -1,10 +1,21 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { validateGame } = require('../src/game/validate');
+const { CODES: VALIDATION_CODES } = require('../src/fieldError');
 
 const base = { projectName: 'SkyHopper', appName: 'Sky Hopper', packageName: 'com.acme.skyhopper' };
 const ok = (input) => { const r = validateGame(input); assert.strictEqual(r.ok, true, r.error); return r.value; };
-const bad = (input, field) => { const r = validateGame(input); assert.strictEqual(r.ok, false); assert.match(r.error, new RegExp(field)); };
+// Every failure also comes as one fieldError (same message, a code and a hint)
+const bad = (input, field) => {
+    const r = validateGame(input);
+    assert.strictEqual(r.ok, false);
+    assert.match(r.error, new RegExp(field));
+    assert.strictEqual(r.errors.length, 1);
+    assert.strictEqual(r.errors[0].message, r.error);
+    assert.ok(Object.hasOwn(VALIDATION_CODES, r.errors[0].code), r.errors[0].code);
+    assert.ok(typeof r.errors[0].hint === 'string' && r.errors[0].hint.length > 0, `${r.errors[0].field} has a hint`);
+};
+const problem = (input) => { const [e] = validateGame(input).errors; return [e.field, e.code]; };
 const ADMOB = { androidAppId: 'ca-app-pub-1234567890123456~1234567890', iosAppId: 'ca-app-pub-1234567890123456~0987654321',
     androidBanner: 'ca-app-pub-1234567890123456/1111111111', androidInterstitial: 'ca-app-pub-1234567890123456/2222222222',
     androidRewarded: 'ca-app-pub-1234567890123456/3333333333', iosBanner: 'ca-app-pub-1234567890123456/4444444444',
@@ -205,4 +216,53 @@ test('game packageName and features with a Java-only keyword are refused', () =>
     }
     ok({ ...base, packageName: 'com.acme.natives' });
     ok({ ...base, templateType: 'blank', features: ['natives'] });
+});
+
+test('each failure names the field to fix and its code', () => {
+    const b = { ...base, templateType: 'blank' };
+    const cases = [
+        [null, ['input', 'invalid_type']],
+        [{ ...base, projectName: undefined }, ['projectName', 'required']],
+        [{ ...base, projectName: 'class' }, ['projectName', 'keyword']],
+        [{ ...base, projectName: 'Kturker' }, ['projectName', 'reserved']],
+        [{ ...base, projectName: 'MyUnityBase' }, ['projectName', 'reserved']],
+        [{ ...base, appName: '#Hop' }, ['appName', 'invalid_format']],
+        [{ ...base, appName: undefined }, ['appName', 'required']],
+        [{ ...base, packageName: 'com.acme' }, ['packageName', 'invalid_format']],
+        [{ ...base, packageName: 'com.in.game' }, ['packageName', 'keyword']],
+        [{ ...base, packageName: 'com.kturker.game' }, ['packageName', 'reserved']],
+        [{ ...base, packageName: `com.${'a'.repeat(31)}.game` }, ['packageName', 'invalid_format']],
+        [{ ...base, companyName: 'my studio' }, ['companyName', 'invalid_format']],
+        [{ ...base, templateType: 'empty' }, ['templateType', 'invalid_value']],
+        [{ ...base, render: '4d' }, ['render', 'invalid_value']],
+        [{ ...base, flags: ['ads'] }, ['flags', 'not_applicable']],
+        [{ ...base, features: ['shop'] }, ['features', 'not_applicable']],
+        [{ ...b, flags: ['nope'] }, ['flags', 'invalid_value']],
+        [{ ...b, flags: 'ads' }, ['flags', 'invalid_type']],
+        [{ ...b, features: 'shop' }, ['features', 'invalid_type']],
+        [{ ...b, features: ['a', 'b', 'c', 'd'] }, ['features', 'too_many']],
+        [{ ...b, features: ['Shop'] }, ['features', 'invalid_format']],
+        [{ ...b, features: ['class'] }, ['features', 'keyword']],
+        [{ ...b, features: ['sample'] }, ['features', 'reserved']],
+        [{ ...b, features: ['shop', 'shop'] }, ['features', 'duplicate']],
+        [{ ...base, minSdk: 24 }, ['minSdk', 'out_of_range']],
+        [{ ...base, iosVersion: 'abc' }, ['iosVersion', 'invalid_format']],
+        [{ ...base, iosVersion: '14.0' }, ['iosVersion', 'out_of_range']],
+        [{ ...base, ci: 'yes' }, ['ci', 'invalid_type']],
+        [{ ...base, ci: true }, ['ci', 'not_applicable']],
+        [{ ...b, ids: 'x' }, ['ids', 'invalid_type']],
+        [{ ...b, flags: ['ads'], ids: { unknown: {} } }, ['ids.unknown', 'unknown_field']],
+        [{ ...b, flags: ['ads'], ids: { admob: 'x' } }, ['ids.admob', 'invalid_type']],
+        [{ ...b, flags: ['ads'], ids: { admob: { androidAppId: 'x' } } }, ['ids.admob', 'missing_field']],
+        [{ ...b, flags: ['ads'], ids: { admob: { ...ADMOB, extra: 'x' } } }, ['ids.admob', 'unknown_field']],
+        [{ ...b, ids: { admob: ADMOB } }, ['ids.admob', 'needs_flag']],
+        [{ ...b, flags: ['ads'], ids: { admob: { ...ADMOB, iosAppId: 'x' } } }, ['ids.admob.iosAppId', 'invalid_format']],
+        [{ ...b, flags: ['ads'], ids: { admob: { ...ADMOB, iosAppId: 5 } } }, ['ids.admob.iosAppId', 'invalid_type']],
+        [{ ...base, theme: 'neon' }, ['theme', 'invalid_type']],
+        [{ ...base, theme: { colour: '#000000' } }, ['theme', 'unknown_field']],
+        [{ ...base, theme: { family: 5 } }, ['theme.family', 'invalid_type']],
+        [{ ...base, theme: { primary: 'red' } }, ['theme.primary', 'invalid_format']]
+    ];
+    for (const [input, want] of cases) assert.deepStrictEqual(problem(input), want, JSON.stringify(input));
+    assert.match(validateGame({ ...b, flags: ['ads'], ids: { admob: { ...ADMOB, iosAppId: 'x' } } }).errors[0].hint, /ca-app-pub-<16 digits>~<10 digits>/);
 });

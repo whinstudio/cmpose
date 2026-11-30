@@ -31,7 +31,7 @@ const BOOLEAN_KEYS = SCHEMA.featuresConfigKeys.filter((k) => DEFAULTS[k] !== und
 
 /**
  * @param {*} cfg - featuresConfig (a plain object or undefined; requestParser guarantees this)
- * @returns {{ ok: true, value: Object } | { ok: false, error: string }}
+ * @returns {{ ok: true, value: Object } | { ok: false, error: string, field: string, code: string }}
  */
 function normalizeFeaturesConfig(cfg) {
     const input = cfg === undefined ? {} : cfg;
@@ -40,7 +40,7 @@ function normalizeFeaturesConfig(cfg) {
     for (const key of BOOLEAN_KEYS) {
         if (input[key] !== undefined) {
             if (typeof input[key] !== 'boolean') {
-                return { ok: false, error: `featuresConfig.${key} must be a boolean` };
+                return { ok: false, error: `featuresConfig.${key} must be a boolean`, field: `featuresConfig.${key}`, code: 'invalid_type' };
             }
             value[key] = input[key];
         }
@@ -48,14 +48,14 @@ function normalizeFeaturesConfig(cfg) {
 
     if (input.networkBaseUrl !== undefined && input.networkBaseUrl !== null) {
         if (typeof input.networkBaseUrl !== 'string') {
-            return { ok: false, error: 'featuresConfig.networkBaseUrl must be a string' };
+            return { ok: false, error: 'featuresConfig.networkBaseUrl must be a string', field: 'featuresConfig.networkBaseUrl', code: 'invalid_type' };
         }
         value.networkBaseUrl = input.networkBaseUrl;
     }
 
     if (input.detektYamlContent !== undefined && input.detektYamlContent !== null) {
         if (typeof input.detektYamlContent !== 'string') {
-            return { ok: false, error: 'featuresConfig.detektYamlContent must be a string' };
+            return { ok: false, error: 'featuresConfig.detektYamlContent must be a string', field: 'featuresConfig.detektYamlContent', code: 'invalid_type' };
         }
         value.detektYamlContent = input.detektYamlContent;
     }
