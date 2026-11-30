@@ -3221,14 +3221,17 @@ class FavoritesRepositoryImpl(@Provided private val favoriteUserDao: FavoriteUse
                         when a user deletes their account.
                     </p>
                     <p>
-                        Optional: to reach users who hide their email, register the Firebase sender
+                        Optional: so that Firebase's own emails (verification, password reset) reach users who hide
+                        their email, register the Firebase sender
                         (<code>noreply@&lt;firebase-project-id&gt;.firebaseapp.com</code>) under Apple's email
-                        sources for private email relay.
+                        sources for private email relay. Any other sender the app uses needs registering too.
                     </p>
                     <p>
                         To check it, tap Sign in with Apple on an Android device or emulator with Google Play. Apple's
                         page opens and returns you signed in. A missing or wrong Services ID or return URL shows
-                        Apple's <code>invalid_client</code> or redirect error on that page.
+                        Apple's <code>invalid_client</code> or redirect error on that page. If Apple's page completes
+                        but the sign-in still fails, check the team ID, Key ID and private key in the Firebase
+                        console.
                     </p>
 
                     <h2 id="backend-devices">Which devices reach the server</h2>
