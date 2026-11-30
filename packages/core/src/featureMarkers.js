@@ -8,7 +8,8 @@ const { removeMarkedBlocks } = require('./markerBlocks');
 // marker lines, off drops it whole. This writer only handles .kt, .kts and iosApp/iosApp/Info.plist; the other
 // feature-marked files have their own writers: iosApp/iosApp/PrivacyInfo.xcprivacy is handled by privacyManifest.js
 // and README.md by fileService.js (removeMarkedBlock). cmpose:backend and cmpose:firebase blocks belong to
-// backendOption.js. server/ is the backend template's, never marked for these flags.
+// backendOption.js, except the privacy manifest's cmpose:backend block (privacyManifest.js). server/ is the backend
+// template's, never marked for these flags.
 const TAGS = ['purchases', 'ads', 'insights'];
 const EXTENSIONS = new Set(['.kt', '.kts']);
 const INFO_PLIST = ['iosApp', 'iosApp', 'Info.plist'];
