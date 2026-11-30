@@ -80,7 +80,9 @@ test('tool input schemas keep their shape', async () => {
     const minSdk = cmp.properties.minSdk;
     const minSdkTypes = minSdk.type ?? minSdk.anyOf.map((s) => s.type);
     assert.deepStrictEqual([...minSdkTypes].sort(), ['number', 'string']);
-    assert.deepStrictEqual(cmp.properties.features.type, 'array');
+    assert.strictEqual(cmp.properties.features.type, 'array');
+    assert.match(cmp.properties.minSdk.description, /min SDK/);
+    assert.match(cmp.properties.outputDir.description, /Absolute path/);
     assert.deepStrictEqual(cmp.required.sort(), ['appName', 'outputDir', 'packageName', 'projectName']);
     const game = schema('game_generate');
     assert.deepStrictEqual(game.properties.render.enum, ['2d', '3d']);
