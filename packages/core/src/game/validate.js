@@ -83,7 +83,7 @@ function hintFor(field) {
     return hints[field] || null;
 }
 
-// The first problem as { ok: false, error, errors: [fieldError] }
+// A single problem as { ok: false, error, errors: [fieldError] }
 const fail = (field, code, error) => ({ ok: false, error, errors: [fieldError(field, code, error, hintFor(field))] });
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const inList = (list, word, ci) => list.includes(ci ? String(word).toLowerCase() : word);
@@ -120,110 +120,117 @@ function cmpVersion(a, b) {
     return 0;
 }
 
-// { value } or { field, code, error }
+// { value } or { problems: [{ field, code, error }] } (every problem). flags: the validated flags, or null when they are
+// themselves wrong (the needs_flag check is then skipped)
 function validateIds(ids, flags) {
-    const bad = (field, code, error) => ({ field, code, error });
-    if (!isObject(ids)) return bad('ids', 'invalid_type', 'ids must be an object');
+    if (!isObject(ids)) return { problems: [{ field: 'ids', code: 'invalid_type', error: 'ids must be an object' }] };
+    const problems = [];
+    const bad = (field, code, error) => problems.push({ field, code, error });
     const out = {};
     for (const group of Object.keys(ids)) {
         const def = Object.hasOwn(S.idGroups, group) ? S.idGroups[group] : null;
-        if (!def) return bad(`ids.${group}`, 'unknown_field', `ids.${group} is not a known group (${Object.keys(S.idGroups).join(', ')})`);
+        if (!def) {
+            bad(`ids.${group}`, 'unknown_field', `ids.${group} is not a known group (${Object.keys(S.idGroups).join(', ')})`);
+            continue;
+        }
         const g = ids[group];
-        if (!isObject(g)) return bad(`ids.${group}`, 'invalid_type', `ids.${group} must be an object`);
+        if (!isObject(g)) {
+            bad(`ids.${group}`, 'invalid_type', `ids.${group} must be an object`);
+            continue;
+        }
+        const before = problems.length;
         const missing = def.fields.filter((f) => !Object.hasOwn(g, f));
-        if (missing.length) return bad(`ids.${group}`, 'missing_field', `ids.${group} is missing: ${missing.join(', ')}`);
+        if (missing.length) bad(`ids.${group}`, 'missing_field', `ids.${group} is missing: ${missing.join(', ')}`);
         const extra = Object.keys(g).filter((f) => !def.fields.includes(f));
-        if (extra.length) return bad(`ids.${group}`, 'unknown_field', `ids.${group} has unknown fields: ${extra.join(', ')} (known: ${def.fields.join(', ')})`);
-        if (!flags.includes(def.flag)) return bad(`ids.${group}`, 'needs_flag', `ids.${group} needs the ${def.flag} flag`);
+        if (extra.length) bad(`ids.${group}`, 'unknown_field', `ids.${group} has unknown fields: ${extra.join(', ')} (known: ${def.fields.join(', ')})`);
+        if (flags && !flags.includes(def.flag)) bad(`ids.${group}`, 'needs_flag', `ids.${group} needs the ${def.flag} flag`);
         out[group] = {};
-        for (const f of def.fields) {
+        for (const f of def.fields.filter((x) => Object.hasOwn(g, x))) {
             const problem = idProblem(group, f, g[f]);
-            if (problem) return bad(`ids.${group}.${f}`, typeof g[f] === 'string' ? 'invalid_format' : 'invalid_type', `ids.${group}.${f} ${problem}`);
+            if (problem) bad(`ids.${group}.${f}`, typeof g[f] === 'string' ? 'invalid_format' : 'invalid_type', `ids.${group}.${f} ${problem}`);
             out[group][f] = g[f];
         }
+        if (problems.length > before) delete out[group];
     }
-    return { value: out };
+    return problems.length ? { problems } : { value: out };
 }
 
+// Every field is checked: a failure lists one fieldError per problem in errors (a field's first broken rule; ids and
+// theme report each of their parts) and keeps error, the first of them. A check that needs another field's value
+// (companyName from packageName, flags and features from templateType, ids from flags) is skipped while that one is wrong.
 function validateGame(input) {
     if (!isObject(input)) return fail('input', 'invalid_type', 'input must be an object');
+    const errors = [];
+    const add = (field, code, message) => errors.push(fieldError(field, code, message, hintFor(field)));
     const { projectName, packageName } = input;
     const appName = typeof input.appName === 'string' ? input.appName.trim() : input.appName;
 
     let err = checkName('projectName', projectName);
-    if (err) return fail('projectName', err.code, err.message);
+    if (err) add('projectName', err.code, err.message);
 
     if (typeof appName === 'string' && appName.length > 0 && YAML_INDICATORS.includes(appName[0])) {
-        return fail('appName', 'invalid_format', `appName must not start with "${appName[0]}" (it would break the YAML in ProjectSettings.asset)`);
+        add('appName', 'invalid_format', `appName must not start with "${appName[0]}" (it would break the YAML in ProjectSettings.asset)`);
+    } else if (typeof appName !== 'string' || !PV.validateAppName(appName) || appName.length > S.limits.appNameMax) {
+        add('appName', appName === undefined ? 'required' : 'invalid_format', PV.messages.appNameInvalid.replace('App Name', 'appName'));
+    } else if ((err = identityProblem('appName', appName))) {
+        add('appName', err.code, err.message);
     }
-    if (typeof appName !== 'string' || !PV.validateAppName(appName) || appName.length > S.limits.appNameMax) {
-        return fail('appName', appName === undefined ? 'required' : 'invalid_format', PV.messages.appNameInvalid.replace('App Name', 'appName'));
-    }
-    err = identityProblem('appName', appName);
-    if (err) return fail('appName', err.code, err.message);
 
+    const segments = typeof packageName === 'string' ? packageName.split('.') : [];
+    const packageErrors = errors.length;
     if (typeof packageName !== 'string' || !PACKAGE_RE.test(packageName) || packageName.length > S.limits.packageNameMax) {
-        return fail('packageName', packageName === undefined ? 'required' : 'invalid_format',
+        add('packageName', packageName === undefined ? 'required' : 'invalid_format',
             `packageName must look like com.company.app (lowercase, at least 3 segments, up to ${S.limits.packageNameMax} characters)`);
+    } else if (segments.some((x) => inList(CSHARP_KEYWORDS, x, true) || inList(KOTLIN_KEYWORDS, x, true) || inList(JAVA_KEYWORDS, x, true))) {
+        add('packageName', 'keyword', 'packageName must not contain a keyword segment');
+    } else if (packageName === S.reservedPackagePrefix || packageName.startsWith(S.reservedPackagePrefix + '.')) {
+        add('packageName', 'reserved', 'packageName must not use the reserved com.kturker prefix');
+    } else if ((err = identityProblem('packageName', packageName))) {
+        add('packageName', err.code, err.message);
     }
-    const segments = packageName.split('.');
-    if (segments.some((s) => inList(CSHARP_KEYWORDS, s, true) || inList(KOTLIN_KEYWORDS, s, true) || inList(JAVA_KEYWORDS, s, true))) {
-        return fail('packageName', 'keyword', 'packageName must not contain a keyword segment');
-    }
-    if (packageName === S.reservedPackagePrefix || packageName.startsWith(S.reservedPackagePrefix + '.')) {
-        return fail('packageName', 'reserved', 'packageName must not use the reserved com.kturker prefix');
-    }
-    err = identityProblem('packageName', packageName);
-    if (err) return fail('packageName', err.code, err.message);
+    const packageOk = errors.length === packageErrors;
 
     // Without companyName it comes from packageName's second segment: an error then points at packageName
     const derived = input.companyName === undefined;
-    const companyName = derived ? segments[1][0].toUpperCase() + segments[1].slice(1) : input.companyName;
-    err = checkName('companyName', companyName);
-    if (err) {
-        if (!derived) return fail('companyName', err.code, err.message);
-        const why = `${err.message} (companyName "${companyName}" is derived from packageName's second segment: shorten it there or set companyName)`;
-        return fail('packageName', err.code, why);
+    let companyName = input.companyName;
+    if (!derived || packageOk) {
+        if (derived) companyName = segments[1][0].toUpperCase() + segments[1].slice(1);
+        err = checkName('companyName', companyName);
+        if (err && !derived) add('companyName', err.code, err.message);
+        if (err && derived) {
+            add('packageName', err.code,
+                `${err.message} (companyName "${companyName}" is derived from packageName's second segment: shorten it there or set companyName)`);
+        }
     }
 
     const templateType = input.templateType === undefined ? 'showcase' : input.templateType;
-    if (!S.templateTypes.includes(templateType)) return fail('templateType', 'invalid_value', `templateType must be one of: ${S.templateTypes.join(', ')}`);
+    const templateOk = S.templateTypes.includes(templateType);
+    if (!templateOk) add('templateType', 'invalid_value', `templateType must be one of: ${S.templateTypes.join(', ')}`);
     const render = input.render === undefined ? '2d' : input.render;
-    if (!S.renders.includes(render)) return fail('render', 'invalid_value', `render must be one of: ${S.renders.join(', ')}`);
+    if (!S.renders.includes(render)) add('render', 'invalid_value', `render must be one of: ${S.renders.join(', ')}`);
 
     const blank = templateType === 'blank';
-    if (!blank && input.flags !== undefined) return fail('flags', 'not_applicable', 'flags apply to blank only');
-    if (!blank && input.features !== undefined) return fail('features', 'not_applicable', 'features apply to blank only');
+    if (templateOk && !blank && input.flags !== undefined) add('flags', 'not_applicable', 'flags apply to blank only');
+    if (templateOk && !blank && input.features !== undefined) add('features', 'not_applicable', 'features apply to blank only');
 
-    let flags = S.flags.slice();
+    // null while unknown (a wrong templateType or flags list)
+    let flags = templateOk && !blank ? S.flags.slice() : null;
     if (blank) {
         const wanted = input.flags === undefined ? [] : input.flags;
         if (!Array.isArray(wanted) || wanted.some((f) => !S.flags.includes(f))) {
-            return fail('flags', Array.isArray(wanted) ? 'invalid_value' : 'invalid_type', `flags must be an array of: ${S.flags.join(', ')}`);
+            add('flags', Array.isArray(wanted) ? 'invalid_value' : 'invalid_type', `flags must be an array of: ${S.flags.join(', ')}`);
+        } else {
+            const set = new Set(wanted);
+            for (const f of wanted) for (const r of (Object.hasOwn(S.flagRequires, f) ? S.flagRequires[f] : [])) set.add(r);
+            flags = S.flags.filter((f) => set.has(f));
         }
-        const set = new Set(wanted);
-        for (const f of wanted) for (const r of (Object.hasOwn(S.flagRequires, f) ? S.flagRequires[f] : [])) set.add(r);
-        flags = S.flags.filter((f) => set.has(f));
     }
 
     let features = [];
     if (blank && input.features !== undefined) {
-        const list = input.features;
-        if (!Array.isArray(list)) return fail('features', 'invalid_type', 'features must be an array');
-        if (list.length > S.limits.maxModules) return fail('features', 'too_many', `features allows at most ${S.limits.maxModules} entries`);
-        for (const f of list) {
-            if (typeof f !== 'string' || !MODULE_RE.test(f)) {
-                return fail('features', 'invalid_format', `features entry "${f}" must be 1-${S.limits.moduleNameMax} lowercase letters or digits, starting with a letter`);
-            }
-            if (inList(CSHARP_KEYWORDS, f, true) || inList(KOTLIN_KEYWORDS, f, true) || inList(JAVA_KEYWORDS, f, true)) {
-                return fail('features', 'keyword', `features entry "${f}" is a keyword`);
-            }
-            if (S.reservedModuleNames.includes(f)) return fail('features', 'reserved', `features entry "${f}" is reserved`);
-            const problem = identityProblem(`features entry "${f}"`, f);
-            if (problem) return fail('features', problem.code, problem.message);
-        }
-        if (new Set(list).size !== list.length) return fail('features', 'duplicate', 'features must not contain duplicates');
-        features = list.slice();
+        const problem = featuresProblem(input.features);
+        if (problem) add('features', problem.code, problem.message);
+        else features = input.features.slice();
     }
 
     let minSdk = S.limits.minSdkMin;
@@ -231,9 +238,10 @@ function validateGame(input) {
         const raw = input.minSdk;
         const n = typeof raw === 'number' ? raw : (typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : NaN);
         if (!Number.isInteger(n) || n < S.limits.minSdkMin || n > S.limits.minSdkMax) {
-            return fail('minSdk', 'out_of_range', `minSdk must be an integer from ${S.limits.minSdkMin} to ${S.limits.minSdkMax}`);
+            add('minSdk', 'out_of_range', `minSdk must be an integer from ${S.limits.minSdkMin} to ${S.limits.minSdkMax}`);
+        } else {
+            minSdk = n;
         }
-        minSdk = n;
     }
 
     let iosVersion = S.limits.iosVersionMin;
@@ -241,37 +249,59 @@ function validateGame(input) {
         let v = input.iosVersion;
         if (typeof v === 'number' && Number.isFinite(v)) v = String(v);
         v = normalizeIosVersion(v);
-        if (v === null) return fail('iosVersion', 'invalid_format', 'iosVersion must look like 15.0 (major.minor; a third part must be 0)');
-        if (cmpVersion(parseIosVersion(v), parseIosVersion(S.limits.iosVersionMin)) < 0
+        if (v === null) {
+            add('iosVersion', 'invalid_format', 'iosVersion must look like 15.0 (major.minor; a third part must be 0)');
+        } else if (cmpVersion(parseIosVersion(v), parseIosVersion(S.limits.iosVersionMin)) < 0
             || cmpVersion(parseIosVersion(v), parseIosVersion(limits.iosVersionMax)) > 0) {
-            return fail('iosVersion', 'out_of_range', `iosVersion must be from ${S.limits.iosVersionMin} to ${limits.iosVersionMax}`);
+            add('iosVersion', 'out_of_range', `iosVersion must be from ${S.limits.iosVersionMin} to ${limits.iosVersionMax}`);
+        } else {
+            iosVersion = v;
         }
-        iosVersion = v;
     }
 
     // GameCI is not offered for Unity games: false (or absent) is accepted and dropped
-    if (input.ci !== undefined && typeof input.ci !== 'boolean') return fail('ci', 'invalid_type', 'ci must be a boolean');
-    if (input.ci === true) return fail('ci', 'not_applicable', 'ci is not offered for Unity games');
+    if (input.ci !== undefined && typeof input.ci !== 'boolean') add('ci', 'invalid_type', 'ci must be a boolean');
+    else if (input.ci === true) add('ci', 'not_applicable', 'ci is not offered for Unity games');
 
     let ids = {};
     if (input.ids !== undefined) {
         const r = validateIds(input.ids, flags);
-        if (r.error) return fail(r.field, r.code, r.error);
-        ids = r.value;
+        if (r.problems) for (const p of r.problems) add(p.field, p.code, p.error);
+        else ids = r.value;
     }
 
     // The family and font pair are checked against the template's themes.json later (validateTheme)
     let theme = null;
     if (input.theme !== undefined) {
         const r = checkThemeShape(input.theme);
-        if (r.error) return fail(r.field, r.code, r.error);
-        theme = r.value;
+        if (r.error) for (const p of r.problems) add(p.field, p.code, p.error);
+        else theme = r.value;
     }
 
+    if (errors.length) return { ok: false, error: errors[0].message, errors };
     return {
         ok: true,
         value: { projectName, appName, packageName, companyName, templateType, render, flags, features, minSdk, iosVersion, ids, theme }
     };
+}
+
+// The first problem of a blank game's features list ({ code, message }), or null
+function featuresProblem(list) {
+    if (!Array.isArray(list)) return { code: 'invalid_type', message: 'features must be an array' };
+    if (list.length > S.limits.maxModules) return { code: 'too_many', message: `features allows at most ${S.limits.maxModules} entries` };
+    for (const f of list) {
+        if (typeof f !== 'string' || !MODULE_RE.test(f)) {
+            return { code: 'invalid_format', message: `features entry "${f}" must be 1-${S.limits.moduleNameMax} lowercase letters or digits, starting with a letter` };
+        }
+        if (inList(CSHARP_KEYWORDS, f, true) || inList(KOTLIN_KEYWORDS, f, true) || inList(JAVA_KEYWORDS, f, true)) {
+            return { code: 'keyword', message: `features entry "${f}" is a keyword` };
+        }
+        if (S.reservedModuleNames.includes(f)) return { code: 'reserved', message: `features entry "${f}" is reserved` };
+        const problem = identityProblem(`features entry "${f}"`, f);
+        if (problem) return problem;
+    }
+    if (new Set(list).size !== list.length) return { code: 'duplicate', message: 'features must not contain duplicates' };
+    return null;
 }
 
 // The appName rules validateGame enforces, for game_describe (outside the hashed contract)

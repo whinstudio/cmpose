@@ -92,3 +92,19 @@ test('minSdk above the template target is rejected', () => {
     assert.strictEqual(minSdkAboveTarget('24', null), null);
     assert.strictEqual(minSdkAboveTarget('24', '36'), null);
 });
+
+test('every broken field is reported, in the wizard\'s order, the first as error', () => {
+    const r = validate({ ...base, projectName: 'My App', packageName: 'com.example', appName: '', minSdk: '10', features: ['a', 'a'],
+        templateType: 'blank', featuresConfig: { room: 'yes', ads: 1 } });
+    assert.strictEqual(r.ok, false);
+    assert.deepStrictEqual(r.errors.map((e) => [e.field, e.code]), [
+        ['projectName', 'has_spaces'], ['packageName', 'invalid_format'], ['appName', 'invalid_format'], ['features', 'duplicate'],
+        ['minSdk', 'out_of_range'], ['featuresConfig.ads', 'invalid_type'], ['featuresConfig.room', 'invalid_type']
+    ]);
+    assert.strictEqual(r.error, PV.messages.projectNameSpaces);
+    // Shape problems first, then the rules of the fields whose type is right
+    const shaped = validate({ ...base, projectName: 5, appName: 'My <App>', ci: 'x' });
+    assert.deepStrictEqual(shaped.errors.map((e) => [e.field, e.code]), [['projectName', 'invalid_type'], ['ci', 'invalid_type'], ['appName', 'invalid_format']]);
+    assert.strictEqual(shaped.error, 'projectName is required and must be a string');
+    assert.deepStrictEqual(validate(null).errors.map((e) => e.field), ['input']);
+});

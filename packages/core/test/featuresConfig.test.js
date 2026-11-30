@@ -231,3 +231,10 @@ test('insights defaults to false and is a boolean key', () => {
     assert.deepEqual(normalizeFeaturesConfig({ insights: true }).value, { ...DEFAULTS, insights: true });
     assert.match(normalizeFeaturesConfig({ insights: 'yes' }).error, /featuresConfig\.insights must be a boolean/);
 });
+
+test('every mistyped key is listed, the first one as error', () => {
+    const r = normalizeFeaturesConfig({ network: 'yes', room: 1, networkBaseUrl: 5 });
+    assert.equal(r.ok, false);
+    assert.deepEqual(r.problems.map((p) => p.field), ['featuresConfig.network', 'featuresConfig.room', 'featuresConfig.networkBaseUrl']);
+    assert.equal(r.error, 'featuresConfig.network must be a boolean');
+});

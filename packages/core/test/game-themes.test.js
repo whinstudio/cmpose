@@ -117,3 +117,9 @@ test('shape check: object, known fields, strings', () => {
     assert.match(checkThemeShape({ fontPair: ['a'] }).error, /theme\.fontPair must be a string/);
     assert.deepStrictEqual(checkThemeShape({}).value, {});
 });
+
+test('shape check lists every problem, the first as error', () => {
+    const r = checkThemeShape({ glow: 1, family: 5, primary: 'red' });
+    assert.deepStrictEqual(r.problems.map((p) => [p.field, p.code]), [['theme', 'unknown_field'], ['theme.family', 'invalid_type'], ['theme.primary', 'invalid_format']]);
+    assert.deepStrictEqual([r.field, r.code, r.error], [r.problems[0].field, r.problems[0].code, r.problems[0].error]);
+});

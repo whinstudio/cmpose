@@ -21,7 +21,8 @@ const CODES = Object.freeze({
     needs_flag: 'the value needs a flag that is off',
     not_absolute: 'the path must be absolute',
     target_exists: 'the project folder already exists and is not empty (or is a file)',
-    not_released: 'the pinned template is not released yet'
+    not_released: 'the pinned template is not released yet',
+    invalid_setting: 'a server setting (an environment variable such as CMPOSE_BACKEND_TEMPLATE_DIR) is wrong; field names it'
 });
 
 function fieldError(field, code, message, hint) {

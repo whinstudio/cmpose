@@ -266,3 +266,30 @@ test('each failure names the field to fix and its code', () => {
     for (const [input, want] of cases) assert.deepStrictEqual(problem(input), want, JSON.stringify(input));
     assert.match(validateGame({ ...b, flags: ['ads'], ids: { admob: { ...ADMOB, iosAppId: 'x' } } }).errors[0].hint, /ca-app-pub-<16 digits>~<10 digits>/);
 });
+
+test('every problem is reported, the first as error; dependent checks wait for the field they need', () => {
+    const b = { ...base, templateType: 'blank' };
+    let r = validateGame({ ...b, projectName: 'class', appName: '#Hop', minSdk: 24, iosVersion: 'abc', features: ['Shop'], ci: true,
+        theme: { primary: 'red', accent: 5, glow: 1 } });
+    assert.deepStrictEqual(r.errors.map((e) => [e.field, e.code]), [
+        ['projectName', 'keyword'], ['appName', 'invalid_format'], ['features', 'invalid_format'], ['minSdk', 'out_of_range'],
+        ['iosVersion', 'invalid_format'], ['ci', 'not_applicable'],
+        ['theme', 'unknown_field'], ['theme.primary', 'invalid_format'], ['theme.accent', 'invalid_type']
+    ]);
+    assert.strictEqual(r.error, r.errors[0].message);
+    for (const e of r.errors) assert.ok(e.hint, e.field);
+
+    // ids: every group's problems, each field value too
+    const { iosRewarded, ...partial } = ADMOB;
+    r = validateGame({ ...b, flags: ['purchases'], ids: { admob: { ...partial, iosAppId: 'x' }, nope: {} } });
+    assert.deepStrictEqual(r.errors.map((e) => [e.field, e.code]), [
+        ['ids.admob', 'missing_field'], ['ids.admob', 'needs_flag'], ['ids.admob.iosAppId', 'invalid_format'], ['ids.nope', 'unknown_field']
+    ]);
+
+    // A wrong packageName: no derived companyName check; a wrong templateType: no flags/features check
+    r = validateGame({ ...base, packageName: 'com.acme', templateType: 'empty', flags: ['nope'], features: ['Shop'] });
+    assert.deepStrictEqual(r.errors.map((e) => [e.field, e.code]), [['packageName', 'invalid_format'], ['templateType', 'invalid_value']]);
+    // A wrong flags list: no needs_flag check on ids
+    r = validateGame({ ...b, flags: 'ads', ids: { admob: ADMOB } });
+    assert.deepStrictEqual(r.errors.map((e) => [e.field, e.code]), [['flags', 'invalid_type']]);
+});
