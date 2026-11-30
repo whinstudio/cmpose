@@ -5,8 +5,11 @@ const { removeMarkedBlocks } = require('./markerBlocks');
 
 // The CMP template marks the parts of its Kotlin sources that only one flag needs (// cmpose:purchases, // cmpose:ads,
 // // cmpose:insights) and Info.plist's insights keys (<!-- cmpose:insights -->). On keeps a block and drops its
-// marker lines, off drops it whole. Only .kt, .kts and iosApp/iosApp/Info.plist: the privacy manifest and the other
-// platform files have their own writers. server/ is the backend template's, never marked for these flags.
+// marker lines, off drops it whole. This writer only handles .kt, .kts and iosApp/iosApp/Info.plist; the other
+// feature-marked files have their own writers: iosApp/iosApp/PrivacyInfo.xcprivacy is handled by privacyManifest.js
+// and README.md by fileService.js (processCoreFeatures, with readmeService's removeMarkedBlock). cmpose:backend
+// and cmpose:firebase blocks belong to backendOption.js, except the privacy manifest's cmpose:backend block
+// (privacyManifest.js). server/ is the backend template's, never marked for these flags.
 const TAGS = ['purchases', 'ads', 'insights'];
 const EXTENSIONS = new Set(['.kt', '.kts']);
 const INFO_PLIST = ['iosApp', 'iosApp', 'Info.plist'];
