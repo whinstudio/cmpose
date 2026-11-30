@@ -67,3 +67,27 @@ test('cmp_generate accepts minSdk and iosVersion as numbers', async () => {
     assert.match(r.content[0].text, /outputDir must be an absolute path/);
     await close();
 });
+
+test('tool input schemas keep their shape', async () => {
+    const { client, close } = await connect({});
+    const { tools } = await client.listTools();
+    const schema = (name) => tools.find((t) => t.name === name).inputSchema;
+    const cmp = schema('cmp_generate');
+    assert.strictEqual(cmp.type, 'object');
+    assert.deepStrictEqual(cmp.properties.templateType.enum, ['showcase', 'blank']);
+    assert.strictEqual(cmp.properties.featuresConfig.type, 'object');
+    // Zod 3 emitted anyOf, zod 4 emits a type array: both mean string or number.
+    const minSdk = cmp.properties.minSdk;
+    const minSdkTypes = minSdk.type ?? minSdk.anyOf.map((s) => s.type);
+    assert.deepStrictEqual([...minSdkTypes].sort(), ['number', 'string']);
+    assert.strictEqual(cmp.properties.features.type, 'array');
+    assert.match(cmp.properties.minSdk.description, /min SDK/);
+    assert.match(cmp.properties.outputDir.description, /Absolute path/);
+    assert.deepStrictEqual(cmp.required.sort(), ['appName', 'outputDir', 'packageName', 'projectName']);
+    const game = schema('game_generate');
+    assert.deepStrictEqual(game.properties.render.enum, ['2d', '3d']);
+    assert.strictEqual(game.properties.theme.type, 'object');
+    assert.strictEqual(game.properties.ids.type, 'object');
+    assert.strictEqual(schema('backend_generate').properties.sharing.type, 'boolean');
+    await close();
+});
