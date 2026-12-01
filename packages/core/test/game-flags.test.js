@@ -618,3 +618,103 @@ test('flagVariants with two games adds a full and an all-off showcase variant fo
         { name: 'showcase-all-off-3d', off: ['alpha', 'beta'], render: '3d', kind: 'showcase' }
     ]);
 });
+
+// writeFlagProject plus an internal flag 'gamma' that requires both public flags (its folder, assembly and define),
+// with its own block in Nested.cs nested inside alpha's and a second block holding alpha's inside gamma's
+async function writeInternalRequiresProject(dir) {
+    await writeFlagProject(dir);
+    const f = (rel, content) => fs.outputFile(path.join(dir, rel), content);
+    const flags = JSON.parse(JSON.stringify(FLAGS));
+    flags.flags.gamma = {
+        define: 'CMPOSE_GAMMA',
+        paths: ['Assets/_Project/Core/Gamma'],
+        asmdefs: ['Kturker.UnityBase.Core.Gamma'],
+        requires: ['alpha', 'beta'],
+        internal: true
+    };
+    await f('.cmpose/flags.json', `${JSON.stringify(flags, null, 2)}\n`);
+    await f('Assets/_Project/Core/Gamma.meta', meta(G('01'), true));
+    await f('Assets/_Project/Core/Gamma/Gamma.cs', 'namespace Kturker.UnityBase.Core.Gamma\n{\n    public sealed class Gamma { }\n}\n');
+    await f('Assets/_Project/Core/Gamma/Gamma.cs.meta', meta(G('02')));
+    await f('Assets/_Project/Core/Gamma/Kturker.UnityBase.Core.Gamma.asmdef', asmdef('Kturker.UnityBase.Core.Gamma'));
+    await f('Assets/_Project/Core/Gamma/Kturker.UnityBase.Core.Gamma.asmdef.meta', meta(G('03')));
+    await f('Assets/_Project/Core/DI/Nested.cs', [
+        'namespace Kturker.UnityBase.Core.DI',
+        '{',
+        '    public static class Nested',
+        '    {',
+        '        public static string[] Names() => new[]',
+        '        {',
+        '            // cmpose:alpha',
+        '            "alpha",',
+        '            // cmpose:gamma',
+        '            "alpha-gamma",',
+        '            // /cmpose:gamma',
+        '            // /cmpose:alpha',
+        '            // cmpose:gamma',
+        '            "gamma",',
+        '            // cmpose:alpha',
+        '            "gamma-alpha",',
+        '            // /cmpose:alpha',
+        '            // /cmpose:gamma',
+        '        };',
+        '    }',
+        '}',
+        ''
+    ].join('\n'));
+    await f('Assets/_Project/Core/DI/Nested.cs.meta', meta(G('04')));
+    const di = path.join(dir, 'Assets/_Project/Core/DI/Kturker.UnityBase.Core.DI.asmdef');
+    const parsed = JSON.parse(await fs.readFile(di, 'utf8'));
+    parsed.references.push('Kturker.UnityBase.Core.Gamma');
+    await fs.writeFile(di, `${JSON.stringify(parsed, null, 4)}\n`);
+    const settings = path.join(dir, 'ProjectSettings/ProjectSettings.asset');
+    await fs.writeFile(settings, (await fs.readFile(settings, 'utf8')).replace(/CMPOSE_BETA;/g, 'CMPOSE_BETA;CMPOSE_GAMMA;'));
+}
+
+for (const [off, kept] of [['alpha', 'beta'], ['beta', 'alpha']]) {
+    test(`an internal flag requiring public ones goes off with ${off} and takes its files, reference and define`, async (t) => {
+        const dir = await tmpDir(t);
+        await writeInternalRequiresProject(dir);
+        const manifest = await readFlagManifest(dir);
+        const result = await applyFlags(dir, { off: [off] });
+
+        assert.deepEqual(result.off, [off, 'gamma']);
+        assert.equal(await exists(dir, 'Assets/_Project/Core/Gamma'), false);
+        assert.equal(await exists(dir, 'Assets/_Project/Core/Gamma.meta'), false);
+        assert.equal(await exists(dir, `Assets/_Project/Core/${kept[0].toUpperCase()}${kept.slice(1)}`), true);
+        const refs = JSON.parse(await read(dir, 'Assets/_Project/Core/DI/Kturker.UnityBase.Core.DI.asmdef')).references;
+        assert.equal(refs.includes('Kturker.UnityBase.Core.Gamma'), false);
+        const ps = await read(dir, 'ProjectSettings/ProjectSettings.asset');
+        assert.deepEqual(getDefines(ps, 'Android'), [`CMPOSE_${kept.toUpperCase()}`, 'UNITY_EDM_DISABLED']);
+        const nested = await read(dir, 'Assets/_Project/Core/DI/Nested.cs');
+        assert.equal(nested.includes('gamma'), false);
+        assert.equal(nested.includes('"alpha"'), off === 'beta');
+        assert.equal(nested.includes('cmpose:'), false);
+        assert.deepEqual(await findFlagResidue(dir, manifest, result.off), []);
+        assert.deepEqual(await checkGuidIntegrity(dir), []);
+    });
+}
+
+test('an internal flag requiring public ones is kept with its markers stripped when none is off', async (t) => {
+    const dir = await tmpDir(t);
+    await writeInternalRequiresProject(dir);
+    const result = await applyFlags(dir);
+
+    assert.deepEqual(result.off, []);
+    assert.equal(await exists(dir, 'Assets/_Project/Core/Gamma/Gamma.cs'), true);
+    const nested = await read(dir, 'Assets/_Project/Core/DI/Nested.cs');
+    for (const name of ['"alpha"', '"alpha-gamma"', '"gamma"', '"gamma-alpha"']) assert.ok(nested.includes(name), name);
+    assert.equal(nested.includes('cmpose:'), false);
+    assert.deepEqual(getDefines(await read(dir, 'ProjectSettings/ProjectSettings.asset'), 'Android'),
+        ['CMPOSE_ALPHA', 'CMPOSE_BETA', 'CMPOSE_GAMMA', 'UNITY_EDM_DISABLED']);
+    assert.deepEqual(await checkGuidIntegrity(dir), []);
+});
+
+test('an internal flag requiring public ones cannot be chosen off and is never named by a variant', async (t) => {
+    const dir = await tmpDir(t);
+    await writeInternalRequiresProject(dir);
+    await assert.rejects(applyFlags(dir, { off: ['gamma'] }), /flag gamma is internal/);
+    const variants = flagVariants(await readFlagManifest(dir));
+    assert.ok(variants.length > 0);
+    assert.equal(variants.some((v) => v.off.includes('gamma')), false);
+});
