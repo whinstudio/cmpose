@@ -1251,6 +1251,10 @@ const MONETIZATION_RESIDUE_TOKENS = {
         classToken('PurchasesManager'), classToken('PaywallDestination'), classToken('PurchasesKeys'),
         classToken('FirstLaunchPaywall', /\bFirstLaunchPaywall\b/), classToken('FirstPaywallStore', /\bFirstPaywallStore\b/),
         classToken('PurchasesModule', /\bPurchasesModule\b/),
+        // The build-logic release guard for the RevenueCat key and its wiring in the app modules
+        classToken('RevenueCatKeyGuard', /\bRevenueCatKeyGuard(?:Test)?\b/),
+        classToken('registerRevenueCatKeysCheck', /\bregisterRevenueCatKeysCheck\b/),
+        classToken('RevenueCatPlatform', /\bRevenueCatPlatform\b/),
         { regex: CORE_PURCHASES_INCLUDE, label: '":core:purchases"' },
         { regex: CORE_PURCHASES_ACCESSOR, label: 'projects.core.purchases' }
     ],
@@ -1293,9 +1297,13 @@ const MONETIZATION_RESIDUE_TOKENS = {
     ]
 };
 
+// build-logic's release guard for RevenueCat's key: purchases-only (build-logic's package is not renamed)
+const REVENUECAT_KEY_GUARD = path.join('build-logic', 'src', 'main', 'kotlin', 'convention', 'RevenueCatKeyGuard.kt');
+const REVENUECAT_KEY_GUARD_TEST = path.join('build-logic', 'src', 'test', 'kotlin', 'convention', 'RevenueCatKeyGuardTest.kt');
+
 // Files a disabled flag must leave nowhere (paths relative to the project; packagePath = pkg/as/dirs)
 const MONETIZATION_RESIDUE_FILES = {
-    purchases: () => [],
+    purchases: () => [REVENUECAT_KEY_GUARD, REVENUECAT_KEY_GUARD_TEST],
     ads: (packagePath) => [
         path.join('shared', 'src', 'iosMain', 'kotlin', packagePath, 'AdsBridgeRegistration.kt'),
         path.join('iosApp', 'iosApp', 'AdsBridge.swift')
@@ -1374,6 +1382,10 @@ const INSIGHTS_RESIDUE_TOKENS = [
     code(/cmpose:insights/, 'cmpose:insights', new Set([...BACKEND_IOS_EXTENSIONS, '.md', '.plist'])),
     // Analytics starts off until the user agrees: Info.plist's key (as a <key>, which the app name cannot spell) and
     // the manifest's meta-data (core/insights' own manifest goes with the module)
+    // The screen_view reporting (core/insights' ScreenViews.kt, MainScreen's ScreenViewEffect call, and the key that
+    // turns Firebase's own screen reporting off in Info.plist)
+    ...['ScreenViewEffect', 'ScreenViewReporter'].map(insightsClass),
+    code(/\bFirebaseAutomaticScreenReportingEnabled\b/, 'FirebaseAutomaticScreenReportingEnabled', PLIST),
     code(/<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED<\/key>/, 'FIREBASE_ANALYTICS_COLLECTION_ENABLED', PLIST),
     code(/android:name="firebase_analytics_collection_enabled"/, 'firebase_analytics_collection_enabled', XML),
     // The consent prompt's texts in core/multilang and the mapper the multilang MainScreen hands them out with
@@ -2048,6 +2060,9 @@ async function processCoreFeatures(projectPath, config, packageName) {
 
         // 1. core/purchases and its include
         await fs.remove(path.join(projectPath, 'core', 'purchases'));
+        // build-logic's RevenueCat key guard and its test (the registrations in the app modules are marker blocks)
+        await fs.remove(path.join(projectPath, REVENUECAT_KEY_GUARD));
+        await fs.remove(path.join(projectPath, REVENUECAT_KEY_GUARD_TEST));
         await dropLines(path.join(projectPath, 'settings.gradle.kts'), (line) => CORE_PURCHASES_INCLUDE.test(line));
 
         // 2. Gradle dependencies (each one on its own line in the template)

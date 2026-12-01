@@ -190,7 +190,12 @@ const ADS_FILES = {
     [`${PRESENTATION_SRC}/di/MonetizationPresentationModule.kt`]: `package ${NEW_PACKAGE}.feature.monetization.presentation.di\n\nclass MonetizationPresentationModule\n`
 };
 
+const KEY_GUARD = 'build-logic/src/main/kotlin/convention/RevenueCatKeyGuard.kt';
+const KEY_GUARD_TEST = 'build-logic/src/test/kotlin/convention/RevenueCatKeyGuardTest.kt';
+
 const PURCHASES_FILES = {
+    [KEY_GUARD]: 'package convention\n\nenum class RevenueCatPlatform { ANDROID, IOS }\n\nfun registerRevenueCatKeysCheck(platform: RevenueCatPlatform) = Unit\n',
+    [KEY_GUARD_TEST]: 'package convention\n\nclass RevenueCatKeyGuardTest\n',
     'core/purchases/build.gradle.kts': 'plugins {\n    alias(libs.plugins.kmp.library.plugin)\n}\n\nkotlin {\n    sourceSets {\n        commonMain.dependencies {\n            api(libs.revenuecat.core)\n        }\n    }\n}\n',
     [`${PURCHASES_SRC}/PurchasesManager.kt`]: `package ${NEW_PACKAGE}.core.purchases\n\ninterface PurchasesManager\n`,
     [`${PURCHASES_SRC}/RevenueCatPurchasesManager.kt`]: `package ${NEW_PACKAGE}.core.purchases\n\nimport com.revenuecat.purchases.kmp.Purchases\n\ninternal class RevenueCatPurchasesManager : PurchasesManager\n`,
@@ -299,6 +304,48 @@ test('purchases=false, ads=true removes RevenueCat and leaves the ads side as it
         assert.ok(shared.includes('api(projects.core.ads)'));
         assert.ok(shared.includes('export(projects.core.ads)'));
         assert.ok(presentation.includes('implementation(projects.core.ads)'));
+    } finally {
+        await fs.remove(dir);
+    }
+});
+
+test('purchases=false removes the RevenueCat key guard and its test from build-logic', async () => {
+    for (const ads of [true, false]) {
+        const dir = await seed();
+        try {
+            await processCoreFeatures(dir, { ...ALL_ON, purchases: false, ads }, NEW_PACKAGE);
+            assert.equal(await exists(dir, KEY_GUARD), false, `ads=${ads}`);
+            assert.equal(await exists(dir, KEY_GUARD_TEST), false, `ads=${ads}`);
+        } finally {
+            await fs.remove(dir);
+        }
+    }
+});
+
+test('purchases=true keeps the RevenueCat key guard and its test', async () => {
+    const dir = await seed();
+    try {
+        await processCoreFeatures(dir, { ...ALL_ON, purchases: true, ads: false }, NEW_PACKAGE);
+        assert.equal(await exists(dir, KEY_GUARD), true);
+        assert.equal(await exists(dir, KEY_GUARD_TEST), true);
+    } finally {
+        await fs.remove(dir);
+    }
+});
+
+test('assertNoMonetizationResidue reports the RevenueCat key guard files and their identifiers when purchases is off', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'monetization-'));
+    try {
+        await fs.outputFile(path.join(dir, KEY_GUARD), 'package convention\n\nfun registerRevenueCatKeysCheck() = Unit\n');
+        await fs.outputFile(path.join(dir, 'androidApp/build.gradle.kts'),
+            'import convention.RevenueCatPlatform\nval check = registerRevenueCatKeysCheck(RevenueCatPlatform.ANDROID)\n');
+        await assert.rejects(assertNoMonetizationResidue(dir, NEW_PACKAGE, { purchases: false, ads: true }), (err) => {
+            for (const token of ['RevenueCatKeyGuard.kt', 'registerRevenueCatKeysCheck', 'RevenueCatPlatform']) {
+                assert.ok(err.message.includes(token), token);
+            }
+            return true;
+        });
+        await assertNoMonetizationResidue(dir, NEW_PACKAGE, { purchases: true, ads: true });
     } finally {
         await fs.remove(dir);
     }
