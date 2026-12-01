@@ -117,7 +117,7 @@
         "Accent": "#67D8AC",
         "OnAccent": "#2A1625",
         "Success": "#0C8264",
-        "Danger": "#D81C45"
+        "Danger": "#D72525"
       },
       "style": {
         "cornerRadius": 32,
@@ -160,12 +160,12 @@
         "Track": "#E8E1D8",
         "Scrim": "#00000099",
         "Picture": "#FFFFFF",
-        "SurfaceVariant": "#F2A56B",
+        "SurfaceVariant": "#E1B196",
         "Control": "#D6D4D2",
         "Accent": "#2346D8",
         "OnAccent": "#FFFFFF",
         "Success": "#12843C",
-        "Danger": "#D72525"
+        "Danger": "#D3194C"
       },
       "style": {
         "cornerRadius": 14,
@@ -208,7 +208,7 @@
         "Track": "#D9E3C8",
         "Scrim": "#00000099",
         "Picture": "#FFFFFF",
-        "SurfaceVariant": "#9FD45A",
+        "SurfaceVariant": "#C6D5A8",
         "Control": "#CED8BE",
         "Accent": "#F28C28",
         "OnAccent": "#121F15",

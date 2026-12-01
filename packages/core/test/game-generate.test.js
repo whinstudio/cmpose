@@ -122,6 +122,43 @@ test('blank with ads and real AdMob ids: the ids are written, no AdMob warning',
     assert.deepEqual(result.warnings, [W.unity]);
 });
 
+// An internal flag (not in the public contract) that needs two public ones, with a README section of its own
+async function seedCloudSave(t) {
+    const dir = await seeded(t);
+    const flagsFile = path.join(dir, '.cmpose/flags.json');
+    const manifest = await fs.readJson(flagsFile);
+    manifest.flags.cloudSave = {
+        define: 'CMPOSE_CLOUDSAVE', paths: [`${P}/Core/CloudSave`], asmdefs: ['Kturker.UnityBase.Core.CloudSave'], packages: [],
+        requires: ['saveSystem', 'leaderboards'], internal: true
+    };
+    await fs.writeJson(flagsFile, manifest, { spaces: 2 });
+    await fs.outputFile(path.join(dir, `${P}/Core/CloudSave/Kturker.UnityBase.Core.CloudSave.asmdef`),
+        JSON.stringify({ name: 'Kturker.UnityBase.Core.CloudSave', rootNamespace: 'Kturker.UnityBase.Core.CloudSave' }));
+    await fs.outputFile(path.join(dir, `${P}/Core/CloudSave/Kturker.UnityBase.Core.CloudSave.asmdef.meta`), 'fileFormatVersion: 2\nguid: 5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c\n');
+    await fs.outputFile(path.join(dir, `${P}/Core/CloudSave.meta`), 'fileFormatVersion: 2\nguid: 5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d\nfolderAsset: yes\n');
+    const settingsFile = path.join(dir, 'ProjectSettings/ProjectSettings.asset');
+    await fs.writeFile(settingsFile, (await fs.readFile(settingsFile, 'utf8')).replace(/CMPOSE_SHOWCASE/g, 'CMPOSE_SHOWCASE;CMPOSE_CLOUDSAVE'));
+    const readmeFile = path.join(dir, 'README.md');
+    await fs.writeFile(readmeFile, `${await fs.readFile(readmeFile, 'utf8')}\n<!-- cmpose:cloudSave -->\n## Cloud save\n\nProgress follows the player across devices.\n<!-- /cmpose:cloudSave -->\n`);
+    return dir;
+}
+
+test('an internal flag that a public flag turns off takes its README section with it', async (t) => {
+    const dir = await seedCloudSave(t);
+    await generateGame(value({ templateType: 'blank', flags: ['saveSystem'] }), { projectDir: dir, template: TEMPLATE, coreVersion: '0.2.0', now: NOW });
+    const readme = await fs.readFile(path.join(dir, 'README.md'), 'utf8');
+    assert.doesNotMatch(readme, /cmpose:cloudSave|Cloud save|across devices/);
+    assert.equal(await exists(dir, `${P}/Core/CloudSave`), false);
+});
+
+test('an internal flag that stays on keeps its README section, as a public flag does', async (t) => {
+    const dir = await seedCloudSave(t);
+    await generateGame(value({ templateType: 'blank', flags: ['saveSystem', 'leaderboards'] }), { projectDir: dir, template: TEMPLATE, coreVersion: '0.2.0', now: NOW });
+    const readme = await fs.readFile(path.join(dir, 'README.md'), 'utf8');
+    assert.match(readme, /<!-- cmpose:cloudSave -->\n## Cloud save\n\nProgress follows the player across devices\.\n<!-- \/cmpose:cloudSave -->/);
+    assert.equal(await exists(dir, `${P}/Core/CloudSave`), true);
+});
+
 test('an older template with a GameCI workflow: .github and the README CI section never ship', async (t) => {
     const dir = await seeded(t, { legacyCi: true });
     assert.ok(await exists(dir, '.github/workflows/ci.yml'));

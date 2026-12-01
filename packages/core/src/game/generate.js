@@ -74,13 +74,13 @@ async function generateGame(value, { projectDir, template = null, coreVersion, g
 
     // 3. flags and render (showcase keeps every flag)
     const off = GAME_SCHEMA.flags.filter((f) => !value.flags.includes(f));
-    await applyFlags(projectDir, { kind: value.templateType, render: value.render, off });
+    const flagsApplied = await applyFlags(projectDir, { kind: value.templateType, render: value.render, off });
     log.info(`✅ Applied ${value.templateType} (${value.render}), flags off: ${off.length ? off.join(', ') : 'none'}`);
 
     // 4–6. identity, real IDs and README
     await applyGameIdentity(projectDir, value);
     await writeGameIds(projectDir, value.ids);
-    await applyGameReadme(projectDir, value);
+    await applyGameReadme(projectDir, value, flagsApplied.off);
     log.info(`✅ Renamed to ${value.companyName}.${value.projectName} (${value.packageName})`);
 
     // 7. the style family (the template's default when none was asked; nothing for a template without families)
@@ -91,7 +91,7 @@ async function generateGame(value, { projectDir, template = null, coreVersion, g
     }
 
     // 8. a broken project is never returned
-    const problems = await verifyGameProject(projectDir);
+    const problems = await verifyGameProject(projectDir, { off: flagsApplied.off });
     if (problems.length) throw new Error('generated project failed verification:\n- ' + problems.join('\n- '));
 
     // 9. the template's package guid allowlist goes; the record stays

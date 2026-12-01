@@ -144,3 +144,11 @@ test('a file with several marker problems is read once to check them', async (t)
     // findResidue reads it once to find the tokens, the marker check once for both
     assert.equal(reads, 2);
 });
+
+test('a README section of a flag that is off is reported; one of a flag that is on may stay', async (t) => {
+    const dir = await generated(t);
+    await fs.appendFile(path.join(dir, 'README.md'), '\n<!-- cmpose:cloudSave -->\n## Cloud save\n<!-- /cmpose:cloudSave -->\n');
+    assert.deepEqual(await verifyGameProject(dir), []);
+    assert.deepEqual(await verifyGameProject(dir, { off: ['network'] }), []);
+    assert.deepEqual(await verifyGameProject(dir, { off: ['cloudSave'] }), ['readme section <!-- cmpose:cloudSave --> in README.md']);
+});
