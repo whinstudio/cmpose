@@ -29,11 +29,14 @@ function markerCheck(projectDir) {
 }
 
 /** Problems of a generated Unity game (empty = clean), as one sorted list: asset guids, the template's identity,
- * leftover flag markers */
-async function verifyGameProject(projectDir) {
+ * leftover flag markers, and, given the flags that are off, a README section of one (the sections of flags that are
+ * on keep their markers) */
+async function verifyGameProject(projectDir, { off = [] } = {}) {
     const allowlist = await readGuidAllowlist(path.join(projectDir, '.cmpose', 'package-guids.txt'));
     const guidProblems = await checkGuidIntegrity(projectDir, { allowlist });
-    const residue = await findResidue(projectDir, [IDENTITY_RULE, MARKER_RULE], { ignore: IGNORE });
+    const rules = [IDENTITY_RULE, MARKER_RULE];
+    if (off.length) rules.push({ name: 'readme section', tokens: off.map((flag) => `<!-- cmpose:${flag} -->`), extensions: ['.md'] });
+    const residue = await findResidue(projectDir, rules, { ignore: IGNORE });
     const stillMarked = markerCheck(projectDir);
     const problems = [...guidProblems];
     for (const problem of residue) {
