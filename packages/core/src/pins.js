@@ -2,9 +2,9 @@
 // The template tags this core version was tested with (immutable tags)
 module.exports = Object.freeze({
     // The CMP app template (cmp_generate)
-    cmp: Object.freeze({ repo: 'whinstudio/cmpose-template', ref: 'template-2026.11.30' }),
+    cmp: Object.freeze({ repo: 'whinstudio/cmpose-template', ref: 'template-2026.12.01' }),
     // The Unity game template (game_generate)
-    game: Object.freeze({ repo: 'whinstudio/cmpose-game-template', ref: 'game-template-2026.11.11' }),
+    game: Object.freeze({ repo: 'whinstudio/cmpose-game-template', ref: 'game-template-2026.12.01' }),
     // The backend template (backend_generate, and server/ in a blank CMP project with the backend)
-    backend: Object.freeze({ repo: 'whinstudio/cmpose-backend-template', ref: 'backend-template-2026.11.19' })
+    backend: Object.freeze({ repo: 'whinstudio/cmpose-backend-template', ref: 'backend-template-2026.12.01' })
 });
