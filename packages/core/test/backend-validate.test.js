@@ -139,6 +139,27 @@ test('a bad templateRef is rejected', () => {
     }
 });
 
+test('templateRef must be a backend release tag: a commit id, a branch or another template\'s tag is refused', () => {
+    for (const templateRef of ['a'.repeat(40), 'develop', 'main', 'feature-x', 'template-2026.12.01', 'game-template-2026.12.01']) {
+        const r = validateBackend(valid({ templateRef }));
+        assert.strictEqual(r.ok, false, templateRef);
+        assert.deepStrictEqual(r.errors.map((e) => [e.field, e.code]), [['templateRef', 'invalid_format']], templateRef);
+        assert.match(r.errors[0].message, /released backend template tag/);
+        assert.ok(r.errors[0].hint.includes(require('../src/pins').backend.ref), r.errors[0].hint);
+    }
+    for (const templateRef of ['backend-template-2026.11.30', 'backend-template-2026.11.30.2']) {
+        assert.strictEqual(validateBackend(valid({ templateRef })).ok, true, templateRef);
+    }
+});
+
+test('a templateRef that is not a string is rejected', () => {
+    for (const templateRef of [null, 5, ['backend-template-2026.12.01']]) {
+        const r = validateBackend(valid({ templateRef }));
+        assert.strictEqual(r.ok, false, String(templateRef));
+        assert.deepStrictEqual(fieldsOf(r), ['templateRef']);
+    }
+});
+
 test('every problem is reported, and a non-object input is one error', () => {
     const r = validateBackend({
         projectName: 'Notes', appName: 'api', packageName: 'x', outputDir: 'rel', sharing: 'yes', sample: 1, templateRef: '../x'

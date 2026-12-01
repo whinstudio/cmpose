@@ -6,6 +6,7 @@ const { getDefines, setDefines } = require('./projectSettings');
 const { readMetaGuid } = require('./guid');
 const { findResidue } = require('./residue');
 const { pruneBuildScenes } = require('./buildScenes');
+const { insideReal } = require('../treeLinks');
 
 // cmpose game: a feature flag is folders + marked C# blocks ('// cmpose:<flag>' … '// /cmpose:<flag>') +
 // asmdef references + packages + a scripting define, all listed in the template's .cmpose/flags.json. A flag may
@@ -124,7 +125,7 @@ async function readFlagManifest(projectDir) {
     return parseFlagManifest(await fs.readFile(file, 'utf8'));
 }
 
-// Every file under dir (relative, '/'-separated, sorted); with extensions, only those
+// Every file under dir (relative, '/'-separated, sorted); with extensions, only those. Symbolic links are skipped.
 async function listFiles(dir, extensions) {
     const out = [];
     async function walk(abs, rel) {
@@ -132,7 +133,7 @@ async function listFiles(dir, extensions) {
         for (const entry of entries) {
             const r = rel ? `${rel}/${entry.name}` : entry.name;
             if (entry.isDirectory()) await walk(path.join(abs, entry.name), r);
-            else if (!extensions || extensions.has(path.extname(entry.name))) out.push(r);
+            else if (entry.isFile() && (!extensions || extensions.has(path.extname(entry.name)))) out.push(r);
         }
     }
     if (await fs.pathExists(dir)) await walk(dir, '');
@@ -214,6 +215,11 @@ async function applyFlags(projectDir, options = {}) {
     const offSet = new Set(off);
     const on = Object.keys(manifest.flags).filter((f) => !offSet.has(f));
 
+    // Layers, and below every path a flag removes, stay inside the project (never through a symbolic link)
+    const mustBeInside = async (rel, what) => {
+        if (!(await insideReal(projectDir, rel))) throw new Error(`${what}: '${rel}' must be a path inside the project`);
+    };
+    for (const [name, rel] of Object.entries(manifest.renders)) if (rel !== null) await mustBeInside(rel, `render ${name}`);
     const layerProblems = await checkRenderLayers(projectDir, manifest);
     if (layerProblems.length) throw new Error(`render layers: ${layerProblems.join('; ')}`);
     if (manifest.renders[render] !== null) {
@@ -225,6 +231,8 @@ async function applyFlags(projectDir, options = {}) {
     const removals = off.flatMap((flag) => manifest.flags[flag].paths.map((rel) => ({ flag, rel })));
     for (const { flag, rel } of removals) {
         if (!(await fs.pathExists(path.join(projectDir, rel)))) throw new Error(`${flag}: path not found: ${rel}`);
+        await mustBeInside(rel, flag);
+        await mustBeInside(`${rel}.meta`, flag);
     }
     for (const { rel } of removals) {
         const abs = path.join(projectDir, rel);

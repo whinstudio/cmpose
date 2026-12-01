@@ -14,6 +14,7 @@ const { buildGameRecord, writeGameRecord } = require('./record');
 const { verifyGameProject } = require('./verifier');
 const { readThemes, validateTheme } = require('./themes');
 const { applyTheme } = require('./applyTheme');
+const { assertNoLinks } = require('../treeLinks');
 
 // The template cache's own records and Unity's local state never reach the project; nor does the template's
 // LICENSE (the generated project is the user's, to license as they choose), nor an older template's GameCI
@@ -50,6 +51,7 @@ async function gameModules(projectDir) {
 // value: validateGame().value. generatorVersion: who ran the core, for the record (e.g. mcp@0.2.0). template: { repo, ref, commit } for the record; without it the pinned repo and the
 // cache's markers are recorded. Throws when a step fails or the result fails verification.
 async function generateGame(value, { projectDir, template = null, coreVersion, generatorVersion = null, now = new Date() }) {
+    await assertNoLinks(projectDir, 'The template copy');
     const readMarker = (name) => fs.readFile(path.join(projectDir, name), 'utf8').then((v) => v.trim() || null, () => null);
     const source = template || {
         repo: pins.game.repo,

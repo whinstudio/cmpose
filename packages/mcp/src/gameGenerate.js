@@ -14,7 +14,8 @@ const NEXT_STEPS_GAME = [
     'Press Play in the Boot scene, or build with File > Build Profiles.',
     'Read README.md for signing, IDs and the release checklist.'
 ];
-const TEMPLATE_REF_HINT = 'A game template tag such as the pinned one (game_describe template.ref), or leave it out.';
+const TEMPLATE_REF_HINT = `A released game template tag such as the pinned ${core.pins.game.ref} (game_describe template.ref), or leave it out.`;
+const refWarnings = (templateRef) => [core.templateRefs.templateRefWarning(templateRef, 'templateRef', 'game')].filter(Boolean);
 
 // Everything game_generate checks before it downloads or writes anything; every problem is listed, the project folder
 // is checked once the rest is right. { ok: true, plan } or { ok: false, result }.
@@ -22,7 +23,7 @@ async function checkGame(args) {
     const { outputDir: givenOutputDir, templateRef, ...rest } = args || {};
     const outputDir = expandHome(givenOutputDir);
     const checked = core.game.validateGame(rest);
-    const errors = [outputDirProblem(outputDir), refProblem(templateRef, 'templateRef', TEMPLATE_REF_HINT), ...(checked.ok ? [] : checked.errors)]
+    const errors = [outputDirProblem(outputDir), refProblem(templateRef, 'templateRef', TEMPLATE_REF_HINT, 'game'), ...(checked.ok ? [] : checked.errors)]
         .filter(Boolean);
     if (errors.length) return { ok: false, result: invalid(errors) };
     const target = path.join(outputDir, checked.value.projectName);
@@ -30,7 +31,7 @@ async function checkGame(args) {
     if (taken) return { ok: false, result: taken };
     return {
         ok: true,
-        plan: { value: checked.value, outputDir, target, template: { repo: core.pins.game.repo, ref: templateRef || core.pins.game.ref } }
+        plan: { value: checked.value, outputDir, target, templateRef, template: { repo: core.pins.game.repo, ref: templateRef || core.pins.game.ref } }
     };
 }
 
@@ -53,18 +54,20 @@ async function themeRefusal(templateDir, theme) {
 async function runGameValidate(args, { cacheDir } = {}) {
     const checked = await checkGame(args);
     if (!checked.ok) return checked.result;
-    const { value, target, template } = checked.plan;
+    const { value, target, template, templateRef } = checked.plan;
     const dir = cacheDir || core.templateCache.defaultCacheDir();
     const cached = await core.templateCache.isCached({ ...template, cacheDir: dir });
     if (cached) {
         const refusal = await themeRefusal(core.templateCache.templateDir(dir, template.repo, template.ref), value.theme);
         if (refusal) return refusal;
     }
+    const warnings = refWarnings(templateRef);
     const text = [
         `Valid: game_generate would write ${target} from ${template.repo}@${template.ref}.`,
-        ...(cached ? [] : ['The template is not cached yet: the theme is checked against its families at generation (game_describe caches it).'])
+        ...(cached ? [] : ['The template is not cached yet: the theme is checked against its families at generation (game_describe caches it).']),
+        ...warnings.map((w) => `Warning: ${w}`)
     ].join('\n');
-    return valid(text, { projectDir: target, template, templateChecked: cached, settings: value });
+    return valid(text, { projectDir: target, template, templateChecked: cached, settings: value, ...(warnings.length ? { warnings } : {}) });
 }
 
 // Validate → template cache → generate in a hidden sibling → rename into place.
@@ -73,13 +76,13 @@ async function runGameValidate(args, { cacheDir } = {}) {
 async function runGameGenerate(args, { cacheDir, remoteUrl, onProgress = () => { }, generatorVersion = null, now } = {}) {
     const checked = await checkGame(args);
     if (!checked.ok) return checked.result;
-    const { value, outputDir, target } = checked.plan;
+    const { value, outputDir, target, templateRef } = checked.plan;
     const progress = stepper(onProgress, 2);
 
     const template = { ...checked.plan.template, cacheDir };
     let cache;
     try {
-        const cached = await core.templateCache.isCached(template);
+        const cached = await core.templateCache.isCached({ ...template, remoteUrl });
         progress(cached ? 'Preparing the template' : 'Downloading the template (first run only)');
         cache = await core.templateCache.ensure({ ...template, remoteUrl });
     } catch (err) {
@@ -115,7 +118,7 @@ async function runGameGenerate(args, { cacheDir, remoteUrl, onProgress = () => {
             modules: summary.modules,
             deepLinkScheme: summary.deepLinkScheme,
             recordPath: path.join(target, core.generationRecord.RECORD_PATH),
-            warnings: summary.warnings,
+            warnings: [...refWarnings(templateRef), ...summary.warnings],
             nextSteps: NEXT_STEPS_GAME
         };
         const text = [
@@ -139,7 +142,7 @@ async function runGameDescribe({ cacheDir, remoteUrl } = {}) {
     let themes = null;
     let unavailable = null;
     try {
-        const cache = await core.templateCache.ensure({ ...core.pins.game, cacheDir, remoteUrl });
+        const cache = await core.templateCache.ensure({ repo: core.pins.game.repo, ref: core.pins.game.ref, cacheDir, remoteUrl });
         themes = await core.game.readThemes(cache.dir);
     } catch (err) {
         if (!(err instanceof core.TemplateFetchError || err instanceof TypeError || err instanceof core.game.ThemesFileError)) throw err;

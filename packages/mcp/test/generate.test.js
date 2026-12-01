@@ -71,10 +71,35 @@ test('an existing non-empty target or a file is never overwritten; an empty dire
 
 test('a template download failure is reported and leaves nothing behind', async () => {
     const { opts, outputDir, cleanup } = await setup();
-    const r = await runGenerate(args(outputDir, { templateRef: 'template-missing' }), opts);
+    const r = await runGenerate(args(outputDir, { templateRef: 'template-2026.01.01' }), opts);
     assert.strictEqual(r.isError, true);
-    assert.match(r.content[0].text, /template-missing/);
+    assert.match(r.content[0].text, /template-2026\.01\.01/);
     assert.deepStrictEqual(await fs.readdir(outputDir), []);
+    await cleanup();
+});
+
+test('a released tag other than the pin generates with a warning that its commit is not verified', async (t) => {
+    const ref = 'template-2026.11.30';
+    const remote = await makeGitTemplateRepo(ref);
+    const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'cmpose-mcp-cache-'));
+    const outputDir = await fs.mkdtemp(path.join(os.tmpdir(), 'cmpose-mcp-out-'));
+    t.after(async () => { await remote.cleanup(); await fs.remove(cacheDir); await fs.remove(outputDir); });
+    const r = await runGenerate(args(outputDir, { templateRef: ref }), { cacheDir, remoteUrl: remote.url });
+    assert.notStrictEqual(r.isError, true, r.content?.[0]?.text);
+    assert.deepStrictEqual(r.structuredContent.template, { repo: core.pins.cmp.repo, ref, commit: remote.commit });
+    const warning = `templateRef ${ref} is not the template this cmpose version pins (${core.pins.cmp.ref}); its commit is not verified.`;
+    assert.ok(r.structuredContent.warnings.includes(warning), r.structuredContent.warnings.join(' | '));
+    assert.ok(r.content[0].text.split('\n').includes(`Warning: ${warning}`), r.content[0].text);
+});
+
+test('the pinned tag, given or left out, adds no template warning', async () => {
+    const { opts, outputDir, cleanup } = await setup();
+    for (const [projectName, extra] of [['Given', { templateRef: core.pins.cmp.ref }], ['Omitted', {}]]) {
+        const r = await runGenerate(args(outputDir, { ...extra, projectName }), opts);
+        assert.notStrictEqual(r.isError, true, r.content?.[0]?.text);
+        assert.ok(!r.structuredContent.warnings.some((w) => /is not the template this cmpose version pins/.test(w)),
+            r.structuredContent.warnings.join(' | '));
+    }
     await cleanup();
 });
 
@@ -200,7 +225,7 @@ const { execFileSync } = require('child_process');
 const { fixtureCopy } = require('../../core/test/backend-helpers');
 
 const BACKEND_COMMIT = 'b'.repeat(40);
-const MISSING_BACKEND_REF = 'backend-template-missing';
+const MISSING_BACKEND_REF = 'backend-template-2026.01.02';
 const BACKEND_ON = { templateType: 'blank', featuresConfig: { backend: true } };
 const RAW_COPY_RE = /^\.cmpose-[0-9a-f]{12}-server$/;
 
@@ -292,6 +317,18 @@ test('backendTemplateRefOverridesThePin', async (t) => {
     assert.strictEqual(r.structuredContent.backendTemplate.ref, 'backend-template-2026.01.01');
     // the CMP template keeps its own pin
     assert.strictEqual(r.structuredContent.template.ref, core.pins.cmp.ref);
+    const warning = `backendTemplateRef backend-template-2026.01.01 is not the template this cmpose version pins (${core.pins.backend.ref}); ` +
+        'its commit is not verified.';
+    assert.ok(r.structuredContent.warnings.includes(warning), r.structuredContent.warnings.join(' | '));
+    assert.ok(r.content[0].text.split('\n').includes(`Warning: ${warning}`), r.content[0].text);
+});
+
+test('the pinned backendTemplateRef adds no template warning', async (t) => {
+    const { run } = await backendSetup(t);
+    const r = await run({ ...BACKEND_ON, backendTemplateRef: core.pins.backend.ref });
+    assert.notStrictEqual(r.isError, true, r.content?.[0]?.text);
+    assert.ok(!r.structuredContent.warnings.some((w) => /is not the template this cmpose version pins/.test(w)),
+        r.structuredContent.warnings.join(' | '));
 });
 
 test('backendFetchFailureWritesNothing', async (t) => {
@@ -305,9 +342,17 @@ test('backendFetchFailureWritesNothing', async (t) => {
     assert.deepStrictEqual(seen, []);
 });
 
+// Replaces the backend pin with a PENDING one (not released yet) for the test
+function pendingBackendPin(t) {
+    const original = core.pins;
+    core.pins = { ...original, backend: { ...original.backend, ref: 'backend-template-2026.12.01-PENDING', commit: null } };
+    t.after(() => { core.pins = original; });
+}
+
 test('pendingBackendPinIsRefused', async (t) => {
     const { outputDir, calls, seen, run } = await backendSetup(t);
-    const r = await run({ ...BACKEND_ON, backendTemplateRef: 'backend-template-PENDING' });
+    pendingBackendPin(t);
+    const r = await run(BACKEND_ON);
     assert.strictEqual(r.isError, true);
     // cmp_generate names its own field; backend_generate's hint (templateRef) is unchanged
     assert.match(r.content[0].text, /^Invalid input:\n- backendTemplateRef: The backend template is not released yet; pass backendTemplateRef or set CMPOSE_BACKEND_TEMPLATE_DIR\.\n/);
@@ -372,6 +417,8 @@ test('the local backend warning says the ref was ignored', async (t) => {
     assert.strictEqual(warning, 'server/ was generated from a local backend template checkout (CMPOSE_BACKEND_TEMPLATE_DIR), ' +
         'not a released tag; backendTemplateRef backend-template-2026.01.01 was ignored.');
     assert.match(r.content[0].text, /Warning: server\/ was generated from a local backend template checkout .*was ignored\./);
+    assert.ok(!r.structuredContent.warnings.some((w) => /is not the template this cmpose version pins/.test(w)),
+        r.structuredContent.warnings.join(' | '));
 });
 
 test('backendOffDoesNotFetchTheBackendTemplate', async (t) => {
@@ -394,6 +441,8 @@ test('backendTemplateRefWithBackendOffIsIgnoredWithAWarning', async (t) => {
         assert.ok(r.structuredContent.warnings.includes('backendTemplateRef ignored: featuresConfig.backend is off'),
             r.structuredContent.warnings.join(' | '));
         assert.match(r.content[0].text, /Warning: backendTemplateRef ignored: featuresConfig\.backend is off/);
+        assert.ok(!r.structuredContent.warnings.some((w) => /is not the template this cmpose version pins/.test(w)),
+            r.structuredContent.warnings.join(' | '));
         assert.strictEqual(r.structuredContent.backendTemplate, undefined);
     }
     assert.deepStrictEqual(backendCalls(), []);
@@ -401,9 +450,12 @@ test('backendTemplateRefWithBackendOffIsIgnoredWithAWarning', async (t) => {
 
 test('invalidBackendTemplateRefIsRefused', async (t) => {
     const { outputDir, calls, run } = await backendSetup(t);
-    const r = await run({ ...BACKEND_ON, backendTemplateRef: '../x' });
-    assert.strictEqual(r.isError, true);
-    assert.match(r.content[0].text, /backendTemplateRef must be a tag or branch name/);
+    for (const backendTemplateRef of ['../x', 'backend-template-PENDING']) {
+        const r = await run({ ...BACKEND_ON, backendTemplateRef });
+        assert.strictEqual(r.isError, true);
+        assert.match(r.content[0].text, /backendTemplateRef must be a released backend template tag/);
+        assert.deepStrictEqual(r.structuredContent.errors.map((e) => [e.field, e.code]), [['backendTemplateRef', 'invalid_format']]);
+    }
     assert.deepStrictEqual(calls, []);
     assert.deepStrictEqual(await fs.readdir(outputDir), []);
 });

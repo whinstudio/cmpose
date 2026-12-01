@@ -23,6 +23,13 @@ const CMP = { projectName: 'Demo', appName: 'Demo App', packageName: 'com.exampl
 const GAME = { projectName: 'SkyHopper', appName: 'Sky Hopper', packageName: 'com.acme.skyhopper' };
 const BACKEND = { projectName: 'NotesBackend', appName: 'notes-api', packageName: 'com.acme.notes' };
 
+// Replaces the backend pin with a PENDING one (not released yet) for the test
+function withPendingBackendPin(t) {
+    const original = core.pins;
+    core.pins = { ...original, backend: { ...original.backend, ref: 'backend-template-2026.12.01-PENDING', commit: null } };
+    t.after(() => { core.pins = original; });
+}
+
 const tmp = (t, prefix) => fs.mkdtemp(path.join(os.tmpdir(), prefix)).then((dir) => { t.after(() => fs.remove(dir)); return dir; });
 
 async function connect(t, options) {
@@ -124,7 +131,7 @@ test('cmp_validate checks minSdk against a cached template\'s target SDK', async
     const outputDir = await tmp(t, 'cmpose-u-out-');
     const cacheDir = await tmp(t, 'cmpose-u-cache-');
     const dir = core.templateCache.templateDir(cacheDir, core.pins.cmp.repo, core.pins.cmp.ref);
-    await fs.outputFile(path.join(dir, '.template-commit'), `${'a'.repeat(40)}\n`);
+    await fs.outputFile(path.join(dir, '.template-commit'), `${core.pins.cmp.commit}\n`);
     await fs.outputFile(path.join(dir, '.template-ref'), `refs/tags/${core.pins.cmp.ref}\n`);
     await fs.outputFile(path.join(dir, 'build-logic/src/main/kotlin/config/AppConfig.kt'), 'const val targetSdkVersion = 35\n');
     const r = await runValidate({ ...CMP, outputDir, minSdk: '36' }, { cacheDir });
@@ -138,7 +145,7 @@ test('cmp_validate refuses a cached template it cannot read, by field and code',
     const outputDir = await tmp(t, 'cmpose-u-out-');
     const cacheDir = await tmp(t, 'cmpose-u-cache-');
     const dir = core.templateCache.templateDir(cacheDir, core.pins.cmp.repo, core.pins.cmp.ref);
-    await fs.outputFile(path.join(dir, '.template-commit'), `${'a'.repeat(40)}\n`);
+    await fs.outputFile(path.join(dir, '.template-commit'), `${core.pins.cmp.commit}\n`);
     await fs.outputFile(path.join(dir, '.template-ref'), `refs/tags/${core.pins.cmp.ref}\n`);
     const original = core.readTemplateVersions;
     core.readTemplateVersions = async () => { throw new Error('EACCES: permission denied'); };
@@ -159,8 +166,11 @@ test('cmp_validate with the backend names the backend template, and refuses a PE
     let r = await runValidate(blank, { cacheDir: await tmp(t, 'cmpose-u-cache-') });
     assert.deepStrictEqual(r.structuredContent.backendTemplate, { repo: core.pins.backend.repo, ref: core.pins.backend.ref });
     r = await runValidate({ ...blank, backendTemplateRef: 'backend-template-PENDING' }, { cacheDir: await tmp(t, 'cmpose-u-cache-') });
+    assert.deepStrictEqual(problems(r), [['backendTemplateRef', 'invalid_format']]);
+    withPendingBackendPin(t);
+    r = await runValidate(blank, { cacheDir: await tmp(t, 'cmpose-u-cache-') });
     assert.deepStrictEqual(problems(r), [['backendTemplateRef', 'not_released']]);
-    r = await runValidate({ ...blank, backendTemplateRef: 'backend-template-PENDING' }, { cacheDir: await tmp(t, 'cmpose-u-cache-'), backendTemplateDir: outputDir });
+    r = await runValidate(blank, { cacheDir: await tmp(t, 'cmpose-u-cache-'), backendTemplateDir: outputDir });
     assert.deepStrictEqual(r.structuredContent.backendTemplate, { repo: core.pins.backend.repo, ref: 'local' });
 });
 
@@ -175,7 +185,7 @@ test('game_validate checks the theme against the families only once the template
 
     const dir = core.templateCache.templateDir(cacheDir, core.pins.game.repo, core.pins.game.ref);
     await seedGameTemplate(dir, { full: true, themes: true });
-    await fs.outputFile(path.join(dir, '.template-commit'), `${'a'.repeat(40)}\n`);
+    await fs.outputFile(path.join(dir, '.template-commit'), `${core.pins.game.commit}\n`);
     await fs.outputFile(path.join(dir, '.template-ref'), `refs/tags/${core.pins.game.ref}\n`);
     r = await runGameValidate(input, { cacheDir });
     assert.deepStrictEqual(problems(r), [['theme.family', 'invalid_value']]);
@@ -195,8 +205,11 @@ test('backend_validate answers ok or every problem, and refuses a PENDING ref un
     r = await runBackendValidate({ ...BACKEND, outputDir, projectName: 'Notes 1', sample: 'no' });
     assert.deepStrictEqual(problems(r), [['projectName', 'invalid_format'], ['sample', 'invalid_type']]);
     r = await runBackendValidate({ ...BACKEND, outputDir, templateRef: 'backend-template-PENDING' });
+    assert.deepStrictEqual(problems(r), [['templateRef', 'invalid_format']]);
+    withPendingBackendPin(t);
+    r = await runBackendValidate({ ...BACKEND, outputDir });
     assert.deepStrictEqual(problems(r), [['templateRef', 'not_released']]);
-    r = await runBackendValidate({ ...BACKEND, outputDir, templateRef: 'backend-template-PENDING' }, { templateDir: outputDir });
+    r = await runBackendValidate({ ...BACKEND, outputDir }, { templateDir: outputDir });
     assert.strictEqual(r.structuredContent.template.ref, 'local');
     assert.deepStrictEqual(await fs.readdir(outputDir), []);
 });
@@ -254,6 +267,64 @@ test('every tool reads a leading ~ in outputDir as the home folder', async (t) =
     const r = await withHome(home, () => runGenerate({ ...CMP, outputDir: '~/Projects' }, { cacheDir: path.join(home, 'cache'), remoteUrl: remote.url }));
     assert.notStrictEqual(r.isError, true, r.content?.[0]?.text);
     assert.ok(await fs.pathExists(path.join(home, 'Projects', 'Demo', 'settings.gradle.kts')));
+});
+
+// --- 4b. outputDir under a hidden folder of the home directory ---
+
+test('outputDirProblem refuses a hidden folder of the home directory and passes others', async (t) => {
+    const { outputDirProblem } = require('../src/results');
+    const home = path.join(path.sep, 'home-dir');
+    for (const [dir, segment] of [
+        [path.join(home, '.claude', 'skills'), '.claude'],
+        [path.join(home, '.config', 'nvim', 'pack', 'x', 'start'), '.config'],
+        [path.join(home, '.vim', 'pack', 'a', 'start'), '.vim'],
+        [path.join(home, 'Projects', '.hidden', 'x'), '.hidden']
+    ]) {
+        const e = outputDirProblem(dir, { home });
+        assert.strictEqual(e?.code, 'hidden_dir', dir);
+        assert.strictEqual(e.field, 'outputDir');
+        assert.ok(e.message.includes(`(${segment})`), e.message);
+        assert.strictEqual(e.hint, 'Use a normal projects folder such as ~/Projects.');
+    }
+    for (const dir of [path.join(home, 'Projects', 'app'), path.join(path.sep, 'tmp', 'x'), path.join(path.sep, '.x', 'y'), home]) {
+        assert.strictEqual(outputDirProblem(dir, { home }), null, dir);
+    }
+    assert.strictEqual(outputDirProblem(path.join(home, 'Projects', '..', '.claude'), { home })?.code, 'hidden_dir');
+});
+
+test('outputDirProblem follows a link in the existing part of outputDir', async (t) => {
+    const { outputDirProblem } = require('../src/results');
+    const home = await tmp(t, 'cmpose-u-home-');
+    await fs.ensureDir(path.join(home, '.claude'));
+    await fs.ensureDir(path.join(home, 'Projects'));
+    await fs.symlink(path.join(home, '.claude'), path.join(home, 'Projects', 'linked'));
+    const e = outputDirProblem(path.join(home, 'Projects', 'linked', 'skills'), { home });
+    assert.strictEqual(e?.code, 'hidden_dir');
+    assert.ok(e.message.includes('(.claude)'), e.message);
+    assert.strictEqual(outputDirProblem(path.join(home, 'Projects', 'app'), { home }), null);
+});
+
+test('every tool refuses an outputDir inside a hidden folder of the home directory before writing', async (t) => {
+    const home = await tmp(t, 'cmpose-u-home-');
+    const cacheDir = path.join(home, 'cache');
+    const dirs = ['~/.claude/skills', '~/.config/nvim/pack/x/start', '~/.vim/pack/a/start', '~/Projects/.hidden/x'];
+    await withHome(home, async () => {
+        const client = await connect(t, { cacheDir });
+        for (const outputDir of dirs) {
+            for (const [name, base] of [['cmp_generate', CMP], ['cmp_validate', CMP], ['game_generate', GAME], ['game_validate', GAME],
+                ['backend_generate', BACKEND], ['backend_validate', BACKEND]]) {
+                const r = await client.callTool({ name, arguments: { ...base, outputDir } });
+                assert.deepStrictEqual(problems(r), [['outputDir', 'hidden_dir']], `${name} ${outputDir}`);
+            }
+        }
+        let r = await runValidate({ ...CMP, outputDir: '~/Projects/app' }, { cacheDir });
+        assert.notStrictEqual(r.isError, true, r.content?.[0]?.text);
+        r = await runGameValidate({ ...GAME, outputDir: '~/Projects/app' }, { cacheDir });
+        assert.notStrictEqual(r.isError, true, r.content?.[0]?.text);
+        r = await runBackendValidate({ ...BACKEND, outputDir: '~/Projects/app' });
+        assert.notStrictEqual(r.isError, true, r.content?.[0]?.text);
+    });
+    assert.deepStrictEqual(await fs.readdir(home), []);
 });
 
 // --- 5. generate results: modules, deep link scheme, record path ---

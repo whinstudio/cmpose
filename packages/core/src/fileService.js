@@ -470,7 +470,8 @@ async function cleanEmptyDirs(dir) {
 
     for (const item of items) {
         const fullPath = path.join(dir, item);
-        const stat = await fs.stat(fullPath);
+        // lstat: a symbolic link is never followed
+        const stat = await fs.lstat(fullPath);
 
         if (stat.isDirectory()) {
             await cleanEmptyDirs(fullPath);
@@ -489,7 +490,8 @@ async function cleanImlFiles(dir) {
 
     for (const item of items) {
         const fullPath = path.join(dir, item);
-        const stat = await fs.stat(fullPath);
+        // lstat: a symbolic link is never followed
+        const stat = await fs.lstat(fullPath);
 
         if (stat.isDirectory()) {
             if (!['node_modules', 'uploads', 'temp'].includes(item)) {
@@ -506,6 +508,8 @@ async function processAllFiles(dir, oldPackage, newPackage, oldProject, newProje
 
     for (const item of items) {
         const fullPath = path.join(dir, item.name);
+        // A symbolic link is never followed or rewritten
+        if (item.isSymbolicLink()) continue;
 
         if (item.isDirectory()) {
             if (!['build', '.gradle', 'gradle/wrapper'].includes(item.name)) {

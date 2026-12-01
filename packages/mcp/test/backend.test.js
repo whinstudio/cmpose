@@ -12,7 +12,7 @@ const { createServer } = require('../src/server');
 const { runBackendGenerate } = require('../src/backendGenerate');
 const { fixtureCopy, read, exists } = require('../../core/test/backend-helpers');
 
-const REF = 'backend-template-test';
+const REF = core.pins.backend.ref;
 const COMMIT = 'a'.repeat(40);
 const BASE = { projectName: 'NotesBackend', appName: 'notes-api', packageName: 'com.acme.notes' };
 const leftovers = async (dir) => (await fs.readdir(dir)).filter((n) => n.startsWith('.cmpose-'));
@@ -138,10 +138,35 @@ test('backend_generate refuses a relative outputDir and a path-like templateRef'
     assert.match(textOf(await run({ templateRef: '../x' })), /- templateRef: /);
 });
 
-test('backend_generate on a PENDING ref explains how to proceed instead of downloading', async (t) => {
+test('backend_generate refuses a commit id, a branch or a PENDING name as templateRef before downloading', async (t) => {
+    const { outputDir, calls, run } = await setup(t);
+    for (const templateRef of ['a'.repeat(40), 'develop', 'main', 'backend-template-PENDING']) {
+        const r = await run({ templateRef });
+        assert.strictEqual(r.isError, true, templateRef);
+        assert.deepStrictEqual(r.structuredContent.errors.map((e) => [e.field, e.code]), [['templateRef', 'invalid_format']], templateRef);
+    }
+    assert.deepStrictEqual(calls, []);
+    assert.deepStrictEqual(await fs.readdir(outputDir), []);
+});
+
+test('backend_generate from a released tag other than the pin warns that its commit is not verified', async (t) => {
+    const { calls, run } = await setup(t);
+    const r = await run({ templateRef: 'backend-template-2026.11.30' });
+    assert.notStrictEqual(r.isError, true, textOf(r));
+    assert.deepStrictEqual(calls.map((c) => c.ref), ['backend-template-2026.11.30']);
+    const warning = `templateRef backend-template-2026.11.30 is not the template this cmpose version pins (${core.pins.backend.ref}); ` +
+        'its commit is not verified.';
+    assert.deepStrictEqual(r.structuredContent.warnings, [warning]);
+    assert.ok(textOf(r).split('\n').includes(`Warning: ${warning}`), textOf(r));
+});
+
+test('backend_generate on a PENDING pin explains how to proceed instead of downloading', async (t) => {
     const { outputDir, calls, run } = await setup(t);
     // The pin is PENDING until the first template tag; a released pin must not hide this path
-    const r = await run({ templateRef: 'backend-template-PENDING' });
+    const original = core.pins;
+    core.pins = { ...original, backend: { ...original.backend, ref: 'backend-template-2026.12.01-PENDING', commit: null } };
+    t.after(() => { core.pins = original; });
+    const r = await run({ templateRef: undefined });
     assert.strictEqual(r.isError, true);
     assert.match(textOf(r), /not released yet; pass templateRef or set CMPOSE_BACKEND_TEMPLATE_DIR/);
     assert.deepStrictEqual(calls, []);
@@ -246,6 +271,19 @@ test('backend_generate refuses a bare repository and a .git directory as the loc
         assert.match(textOf(r), /The local template checkout \(CMPOSE_BACKEND_TEMPLATE_DIR\) has no tracked files\./);
         assert.strictEqual(await exists(outputDir, 'NotesBackend'), false);
         assert.deepStrictEqual(await leftovers(outputDir), []);
+    }
+});
+
+test('backend_generate refuses a local checkout holding a symbolic link and leaves nothing behind', async (t) => {
+    for (const inGit of [false, true]) {
+        const { template, outputDir, run } = await setup(t);
+        await fs.symlink('README.md', path.join(template, 'readme-link'));
+        if (inGit) gitCheckout(template);
+        const r = await run({ templateRef: undefined }, { templateDir: template });
+        assert.strictEqual(r.isError, true, String(inGit));
+        assert.match(textOf(r),
+            /The local template checkout \(CMPOSE_BACKEND_TEMPLATE_DIR\) contains symbolic links, which templates must not have: readme-link/);
+        assert.deepStrictEqual(await fs.readdir(outputDir), []);
     }
 });
 
