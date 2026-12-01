@@ -8,8 +8,14 @@ test('core exposes its version, template identity, limits and pins', () => {
     assert.strictEqual(core.templateIdentity.OLD_PACKAGE_NAME, 'com.kturker.multiplatform');
     assert.strictEqual(core.templateIdentity.OLD_PROJECT_NAME, 'Multiplatform');
     assert.deepStrictEqual(core.limits, { minSdkMin: 24, minSdkMax: 36, iosVersionMin: '15.0', iosVersionMax: '26.2', maxModules: 3 });
-    assert.deepStrictEqual(core.pins.cmp, { repo: 'whinstudio/cmpose-template', ref: 'template-2026.12.01' });
-    assert.deepStrictEqual(core.pins.backend, { repo: 'whinstudio/cmpose-backend-template', ref: 'backend-template-2026.12.01' });
+    const { commit: cmpCommit, ...cmp } = core.pins.cmp;
+    const { commit: backendCommit, ...backend } = core.pins.backend;
+    assert.deepStrictEqual(cmp, { repo: 'whinstudio/cmpose-template', ref: 'template-2026.12.01' });
+    assert.deepStrictEqual(backend, { repo: 'whinstudio/cmpose-backend-template', ref: 'backend-template-2026.12.01' });
+    // Each pin names the full commit its tag points to (a ...PENDING ref may have none yet)
+    assert.deepStrictEqual(Object.keys(core.pins).sort(), ['backend', 'cmp', 'game']);
+    assert.ok([cmpCommit, backendCommit].every((c) => /^[0-9a-f]{40}$/.test(c)));
+    for (const pin of Object.values(core.pins)) assert.ok(/^[0-9a-f]{40}$/.test(pin.commit) || (/PENDING/.test(pin.ref) && pin.commit === null), pin.ref);
 });
 
 test('core exposes the request parser, the template types and the validator file for consumers', () => {

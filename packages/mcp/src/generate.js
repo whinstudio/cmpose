@@ -48,8 +48,16 @@ const BACKEND_REF_IGNORED = 'backendTemplateRef ignored: featuresConfig.backend 
 const LOCAL_BACKEND_WARNING = 'server/ was generated from a local backend template checkout (CMPOSE_BACKEND_TEMPLATE_DIR), not a released tag.';
 const localBackendWarning = (ref) => (ref === undefined ? LOCAL_BACKEND_WARNING
     : `${LOCAL_BACKEND_WARNING.slice(0, -1)}; backendTemplateRef ${ref} was ignored.`);
-const TEMPLATE_REF_HINT = 'A template tag such as the pinned one (cmp_describe template.ref), or leave it out.';
-const BACKEND_REF_HINT = 'A backend template tag such as the pinned one (cmp_describe backendTemplate.ref), or leave it out.';
+const TEMPLATE_REF_HINT = `A released template tag such as the pinned ${core.pins.cmp.ref} (cmp_describe template.ref), or leave it out.`;
+const BACKEND_REF_HINT = `A released backend template tag such as the pinned ${core.pins.backend.ref} (cmp_describe backendTemplate.ref), ` +
+    'or leave it out.';
+
+// The warnings for given refs that are not the pinned tags; backendTemplateRef counts only when the backend template
+// comes from the cache (not with the backend off or a local checkout)
+const refWarnings = (templateRef, backendTemplateRef, backendFromCache) => [
+    core.templateRefs.templateRefWarning(templateRef, 'templateRef', 'cmp'),
+    backendFromCache ? core.templateRefs.templateRefWarning(backendTemplateRef, 'backendTemplateRef', 'backend') : null
+].filter(Boolean);
 
 // Blank with backend: server/ comes from the backend template
 const usesBackendTemplate = ({ templateType, featuresConfig }) =>
@@ -72,13 +80,13 @@ async function checkCmp(args, { backendTemplateDir = null, templateTargetSdk = n
             `Unknown featuresConfig key(s): ${unknown.join(', ')}. Valid keys: ${core.SCHEMA.featuresConfigKeys.join(', ')}.`,
             'Use only the keys cmp_describe lists under contract.featuresConfigKeys.'));
     }
-    errors.push(refProblem(templateRef, 'templateRef', TEMPLATE_REF_HINT));
+    errors.push(refProblem(templateRef, 'templateRef', TEMPLATE_REF_HINT, 'cmp'));
     const checked = core.validate({ ...DEFAULTS, ...options }, { templateTargetSdk });
     if (!checked.ok) errors.push(...checked.errors);
     // From the input as given, so the backend's own problems come with the others
     const withBackend = usesBackendTemplate({ templateType: DEFAULTS.templateType, ...options });
     if (withBackend) {
-        const backendRef = refProblem(backendTemplateRef, 'backendTemplateRef', BACKEND_REF_HINT);
+        const backendRef = refProblem(backendTemplateRef, 'backendTemplateRef', BACKEND_REF_HINT, 'backend');
         errors.push(backendRef);
         if (backendTemplateDir) {
             errors.push(settingProblem(await localTemplateProblem(backendTemplateDir)));
@@ -96,7 +104,7 @@ async function checkCmp(args, { backendTemplateDir = null, templateTargetSdk = n
     return {
         ok: true,
         plan: {
-            value, options, outputDir, target, withBackend, backendTemplateRef,
+            value, options, outputDir, target, withBackend, templateRef, backendTemplateRef,
             template: { repo: core.pins.cmp.repo, ref: templateRef || core.pins.cmp.ref }
         }
     };
@@ -122,21 +130,24 @@ async function runValidate(args, { cacheDir, backendTemplateDir = null } = {}) {
     }
     const checked = await checkCmp(args, { backendTemplateDir, templateTargetSdk });
     if (!checked.ok) return checked.result;
-    const { value, target, withBackend, backendTemplateRef } = checked.plan;
+    const { value, target, withBackend, templateRef, backendTemplateRef } = checked.plan;
     let backendTemplate = null;
     if (withBackend) {
         backendTemplate = { repo: core.pins.backend.repo, ref: backendTemplateDir ? 'local' : (backendTemplateRef || core.pins.backend.ref) };
     }
+    const warnings = refWarnings(templateRef, backendTemplateRef, withBackend && !backendTemplateDir);
     const result = {
         projectDir: target,
         template,
         ...(backendTemplate ? { backendTemplate } : {}),
         templateChecked: cached,
-        settings: value
+        settings: value,
+        ...(warnings.length ? { warnings } : {})
     };
     const text = [
         `Valid: cmp_generate would write ${target} from ${template.repo}@${template.ref}.`,
-        ...(cached ? [] : ['The template is not cached yet: its own checks (minSdk against its target SDK) run at generation.'])
+        ...(cached ? [] : ['The template is not cached yet: its own checks (minSdk against its target SDK) run at generation.']),
+        ...warnings.map((w) => `Warning: ${w}`)
     ].join('\n');
     return valid(text, result);
 }
@@ -152,7 +163,7 @@ async function runGenerate(args, {
 } = {}) {
     const checked = await checkCmp(args, { backendTemplateDir });
     if (!checked.ok) return checked.result;
-    const { value, options, outputDir, target, withBackend, backendTemplateRef } = checked.plan;
+    const { value, options, outputDir, target, withBackend, templateRef, backendTemplateRef } = checked.plan;
     const progress = stepper(onProgress, withBackend ? 3 : 2);
 
     const template = { ...checked.plan.template, cacheDir };
@@ -167,7 +178,7 @@ async function runGenerate(args, {
                 refField: 'backendTemplateRef', label: 'server template'
             });
         }
-        const cached = await core.templateCache.isCached(template);
+        const cached = await core.templateCache.isCached({ ...template, remoteUrl });
         progress(cached ? 'Preparing the template' : 'Downloading the template (first run only)');
         cache = await cacheEnsure({ ...template, remoteUrl });
     } catch (err) {
@@ -195,7 +206,7 @@ async function runGenerate(args, {
         if (late) throw new Error(late);
         await removeEmptyDir(target); // never recursive: a concurrent run's project stays intact
         await fs.rename(work, target);
-        const warnings = [...summary.warnings];
+        const warnings = [...refWarnings(templateRef, backendTemplateRef, Boolean(backend) && !backend.local), ...summary.warnings];
         if (value.templateType === 'showcase' && options.featuresConfig !== undefined) {
             warnings.push('featuresConfig is ignored for showcase (it applies to blank only); the showcase template has its own fixed feature set');
         }

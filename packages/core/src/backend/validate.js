@@ -3,10 +3,10 @@ const path = require('path');
 const PV = require('../ProjectValidator');
 const { BACKEND_SCHEMA: S } = require('./contract');
 const { fieldError } = require('../fieldError');
+const pins = require('../pins');
+const templateRefs = require('../templateRefs');
 
 const APP_NAME_RE = new RegExp(S.appName.pattern);
-// templateCache's ref rule: a tag or branch name, never a path
-const REF_RE = /^[A-Za-z0-9_.-]+$/;
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isTemplatePackage = (v) => v === S.identity.package || v.startsWith(S.identity.package + '.');
@@ -32,13 +32,8 @@ function appNameProblem(appName) {
     return databaseNameProblem(appName);
 }
 
-// Why ref cannot name a backend template tag (null = it can); field names the input in the message
-function templateRefProblem(ref, field = 'templateRef') {
-    if (typeof ref !== 'string' || !REF_RE.test(ref) || ref.startsWith('.')) {
-        return `${field} must be a tag or branch name (letters, digits, ., _ or -, not starting with .)`;
-    }
-    return null;
-}
+// Why ref cannot name a backend template release tag (null = it can); field names the input in the message
+const templateRefProblem = (ref, field = 'templateRef') => templateRefs.templateRefProblem(ref, field, 'backend');
 
 // What to send instead, by field
 const HINTS = Object.freeze({
@@ -51,7 +46,7 @@ const HINTS = Object.freeze({
     outputDir: 'An absolute folder path such as /path/to/projects.',
     sharing: 'Use true or false.',
     sample: 'Use true or false.',
-    templateRef: 'A backend template tag such as the pinned one (backend_describe template.ref), or leave it out.'
+    templateRef: `A released backend template tag such as the pinned ${pins.backend.ref} (backend_describe template.ref), or leave it out.`
 });
 
 // Every problem as a fieldError ({ field, code, message, hint }); the value holds only the known fields (sharing

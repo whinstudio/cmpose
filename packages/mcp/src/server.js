@@ -47,8 +47,9 @@ const CMP_INPUT = {
     minSdk: z.union([z.string(), z.number()]).optional().describe('Android min SDK, e.g. "24" or 24'),
     iosVersion: z.union([z.string(), z.number()]).optional().describe('iOS deployment target, e.g. "15.0"'),
     ci: z.boolean().optional(),
-    templateRef: z.string().optional().describe('Override the pinned template tag'),
-    backendTemplateRef: z.string().optional().describe('Override the pinned backend template tag (blank with backend only)')
+    templateRef: z.string().optional().describe('A released template tag (e.g. the pinned one); other values are refused'),
+    backendTemplateRef: z.string().optional()
+        .describe('A released backend template tag (e.g. the pinned one); other values are refused (blank with backend only)')
 };
 
 const GAME_INPUT = {
@@ -76,7 +77,7 @@ const GAME_INPUT = {
         fontPair: z.string().optional().describe("One of the family's fontPairs (default: its first)")
     }).passthrough().optional()
         .describe('Style family and optional colour shifts; without it the template default family is used'),
-    templateRef: z.string().optional().describe('Override the pinned game template tag')
+    templateRef: z.string().optional().describe('A released game template tag (e.g. the pinned one); other values are refused')
 };
 
 const BACKEND_INPUT = {
@@ -86,7 +87,7 @@ const BACKEND_INPUT = {
     outputDir: z.string().describe(OUTPUT_DIR),
     sharing: z.boolean().optional().describe('Spaces shared between users with roles and invitations (default false)'),
     sample: z.boolean().optional().describe('Include the sample items feature (default true)'),
-    templateRef: z.string().optional().describe('Override the pinned backend template tag')
+    templateRef: z.string().optional().describe('A released backend template tag (e.g. the pinned one); other values are refused')
 };
 
 // MCP progress notifications for a tool call that sent a progress token: the runners number their own steps

@@ -156,19 +156,29 @@ as one Docker container behind nginx. `sharing` adds spaces, roles and invitatio
   entries stay; anything that resolves elsewhere is refused and listed), refuses a relative cache
   folder (`CMPOSE_CACHE_DIR`), and returns the removed folders.
 
+`templateRef` and `backendTemplateRef` accept only released tags of their own template:
+`template-YYYY.MM.DD` for `cmp_*`, `game-template-YYYY.MM.DD` for `game_*` and
+`backend-template-YYYY.MM.DD` for `backend_*` and `backendTemplateRef` (a second release on the
+same day adds `.N`). Any other value (a branch, a commit id, another template's tag) is refused as
+`invalid_format` before anything is downloaded. Leave them out to use the pinned tags; a released
+tag other than the pinned one is used with a warning, since only the pinned tag's commit is
+verified.
+
 A refusal (`isError`) gives its problems three ways: as text, as a JSON text block and as
 `structuredContent: { ok: false, errors }`, each error being `{ field, code, message, hint }`:
 `field` is the input to fix (`featuresConfig.room`, `ids.admob.iosAppId`, `theme.family` …),
 `hint` says what to send instead, and `code` is one of `invalid_type`, `required`,
 `invalid_value`, `invalid_format`, `too_long`, `has_spaces`, `reserved`, `keyword`,
 `out_of_range`, `too_many`, `duplicate`, `unknown_field`, `missing_field`, `not_applicable`,
-`needs_flag`, `not_absolute`, `target_exists`, `not_released`, `invalid_setting` (a server
+`needs_flag`, `not_absolute`, `hidden_dir`, `target_exists`, `not_released`, `invalid_setting` (a server
 setting such as `CMPOSE_BACKEND_TEMPLATE_DIR` or `CMPOSE_CACHE_DIR` is wrong; `field` names it)
 or `template_unreadable` (the cached template cannot be read: `cache_clear` it). A value that is
 not a number or version at all is `invalid_format`; one outside the limits is `out_of_range`. Every tool reports
 every problem at once: one per broken field (for `ids` and `theme`, one per broken part); a
 check that needs another field (the derived `companyName`, blank-only `flags`, `ids` against the
-flags) waits until that field is right, and the project folder is checked last.
+flags) waits until that field is right, and the project folder is checked last. An `outputDir`
+inside a hidden folder of the home directory (a name starting with `.`, such as `~/.config`, also
+when reached through a link) is refused with `hidden_dir`; use a normal projects folder such as `~/Projects`.
 
 Progress notifications (when the client sends a progress token) number the run's own steps:
 `total` is 2, or 3 for a blank CMP project with the backend (the server template, the template,

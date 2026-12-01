@@ -20,6 +20,7 @@ const CODES = Object.freeze({
     not_applicable: 'the option does not apply to this template or project kind',
     needs_flag: 'the value needs a flag that is off',
     not_absolute: 'the path must be absolute',
+    hidden_dir: 'the folder is inside a hidden folder (a name starting with .) of the home directory',
     target_exists: 'the project folder already exists and is not empty (or is a file)',
     not_released: 'the pinned template is not released yet',
     invalid_setting: 'a server setting (an environment variable such as CMPOSE_BACKEND_TEMPLATE_DIR) is wrong; field names it',

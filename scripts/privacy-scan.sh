@@ -63,10 +63,13 @@ check 'IPv4 address' '' '\b([0-9]{1,3}\.){3}[0-9]{1,3}\b' "$IPV4_ALLOW"
 
 # A 40-hex literal looks like a git commit and may name an object of a private repository.
 # Allowlist: a synthetic value of one repeated character (e.g. 'a'.repeat(40), forty zeros).
-# Any other value needs its own commented entry here (none today). Longer hex runs
+# Any other value needs its own commented entry here. Longer hex runs
 # (sha256 and the like) are not matched.
+# - the template pins' commits (packages/core/src/pins.js): commits of the public snapshot repos
+#   whinstudio/cmpose-template, cmpose-game-template and cmpose-backend-template
+PIN_COMMITS='49670b49181fca489f88eb0c1de538c268563b99|2f941aa55f7af357457be977892b5f77b9f3d650|fdb81b5235cb7e6cf361fe7c5917b7540970f48a'
 HEX40='(^|[^0-9A-Fa-f])[0-9A-Fa-f]{40}([^0-9A-Fa-f]|$)'
-HEX_ALLOW='(^|[^0-9A-Fa-f])('
+HEX_ALLOW="(^|[^0-9A-Fa-f])($PIN_COMMITS|"
 for c in 0 1 2 3 4 5 6 7 8 9 a b c d e f A B C D E F; do HEX_ALLOW="$HEX_ALLOW$c{40}|"; done
 HEX_ALLOW="${HEX_ALLOW%|})([^0-9A-Fa-f]|\$)"
 check 'commit hash' '' "$HEX40" "$HEX_ALLOW"

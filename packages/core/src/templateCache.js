@@ -6,6 +6,8 @@ const fs = require('fs-extra');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
 const { COMMIT_FILE_NAME, REF_FILE_NAME } = require('./templateVersions');
+const { assertNoLinks } = require('./treeLinks');
+const pins = require('./pins');
 
 const run = promisify(execFile);
 const CLONE_TIMEOUT_MS = 5 * 60 * 1000;
@@ -13,6 +15,7 @@ const STALE_TMP_MS = 60 * 60 * 1000;
 const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const REF_RE = /^[A-Za-z0-9_.-]+$/;
 const SHA_RE = /^[0-9a-f]{40}$/;
+const COMMIT_LIKE_RE = /^[0-9a-fA-F]{40}$/;
 
 class TemplateFetchError extends Error {
     constructor(message) {
@@ -32,11 +35,29 @@ async function readMarker(dir, name) {
 
 const readCommit = (dir) => readMarker(dir, COMMIT_FILE_NAME);
 
-// Only an immutable ref may be served from disk: a full commit SHA, or a ref the clone recorded as a tag.
-// A branch moves, so it is never served without asking the remote first.
-async function servableFromCache(dir, ref) {
-    if (!(await readCommit(dir))) return false;
-    return SHA_RE.test(ref) || (await readMarker(dir, REF_FILE_NAME)) === `refs/tags/${ref}`;
+// What the cache holds for a tag: 'absent' (no complete template: no commit record), 'ok' (the tag's template, at
+// the expected commit when one is known) or 'mismatch' (a complete template that is not).
+async function cacheState(dir, ref, expected) {
+    const commit = await readCommit(dir);
+    if (!commit) return { state: 'absent', commit: null };
+    const servable = (await readMarker(dir, REF_FILE_NAME)) === `refs/tags/${ref}` && (!expected || commit === expected);
+    return { state: servable ? 'ok' : 'mismatch', commit };
+}
+
+const cacheMismatch = (repo, ref) => new TemplateFetchError(
+    `The cached template ${repo}@${ref} does not match the expected commit; clear the template cache (cache_clear) and try again.`
+);
+
+// The commit the template must be: the caller's, else the pin's when repo and ref are a pin fetched from its own
+// remote (a remoteUrl override names another repository, whose commits the pin does not know). null: none known.
+function expectedCommit({ repo, ref, commit, remoteUrl }) {
+    if (commit !== undefined && commit !== null) {
+        if (typeof commit !== 'string' || !SHA_RE.test(commit)) throw new TypeError(`invalid template commit: ${commit}`);
+        return commit;
+    }
+    if (remoteUrl) return null;
+    const pin = Object.values(pins).find((p) => p.repo === repo && p.ref === ref);
+    return (pin && pin.commit) || null;
 }
 
 // Interrupted clones leave .tmp-* directories; drop the old ones
@@ -52,6 +73,8 @@ async function removeStaleTemps(parent) {
 function validateTarget(repo, ref) {
     if (!REPO_RE.test(repo || '') || repo.split('/').some((p) => p === '.' || p === '..')) throw new TypeError(`invalid template repo: ${repo}`);
     if (!REF_RE.test(ref || '') || ref.startsWith('.')) throw new TypeError(`invalid template ref: ${ref}`);
+    // Only release tags are template refs; a commit id is not one
+    if (COMMIT_LIKE_RE.test(ref)) throw new TypeError(`invalid template ref (a commit id, not a tag): ${ref}`);
 }
 
 const TEMPLATES_DIR = 'templates';
@@ -97,10 +120,12 @@ async function clear({ cacheDir = defaultCacheDir(), repos } = {}) {
     return { removed, refused };
 }
 
-// True when ensure() will serve this ref from disk without asking the remote
-async function isCached({ repo, ref, cacheDir = defaultCacheDir() } = {}) {
+// True when ensure() will serve this tag from disk without asking the remote. commit (optional): the commit the
+// template must be; remoteUrl: as for ensure (decides whether a pin's commit applies).
+async function isCached({ repo, ref, cacheDir = defaultCacheDir(), commit, remoteUrl } = {}) {
     validateTarget(repo, ref);
-    return servableFromCache(templateDir(cacheDir, repo, ref), ref);
+    const expected = expectedCommit({ repo, ref, commit, remoteUrl });
+    return (await cacheState(templateDir(cacheDir, repo, ref), ref, expected)).state === 'ok';
 }
 
 // An empty credential.helper: no credential manager can pop up a prompt (public repo)
@@ -111,33 +136,40 @@ function remoteGit(args) {
     });
 }
 
-// What the ref names on the remote. A branch wins over a tag of the same name, as it does for git clone --branch.
+// The commit refs/tags/<ref> names on the remote (for an annotated tag, the commit it peels to). Branches are never
+// consulted, so a branch of the same name cannot stand in for the tag.
 async function resolveRemoteRef(url, ref) {
-    if (SHA_RE.test(ref)) return { kind: 'commit', marker: ref, commit: ref };
-    const { stdout } = await remoteGit(['ls-remote', url, `refs/heads/${ref}`, `refs/tags/${ref}`]);
+    const tag = `refs/tags/${ref}`;
+    const { stdout } = await remoteGit(['ls-remote', url, tag, `${tag}^{}`]);
     const names = new Map(stdout.split('\n').filter(Boolean).map((line) => line.split('\t').reverse()));
-    if (names.has(`refs/heads/${ref}`)) return { kind: 'branch', marker: `refs/heads/${ref}`, commit: names.get(`refs/heads/${ref}`) };
-    if (names.has(`refs/tags/${ref}`)) return { kind: 'tag', marker: `refs/tags/${ref}`, commit: null };
-    throw new Error(`no branch or tag named ${ref} on the remote`);
+    const commit = names.get(`${tag}^{}`) || names.get(tag);
+    if (!commit) throw new Error(`no tag named ${ref} on the remote`);
+    return commit;
 }
 
+// Fetches exactly refs/tags/<ref> into an empty repository (never a branch) and checks it out; returns HEAD
 async function download(url, ref, tmp) {
-    if (SHA_RE.test(ref)) {
-        // clone --branch takes no SHA: fetch that one commit into an empty repository
-        await run('git', ['init', '--quiet', tmp]);
-        await remoteGit(['-C', tmp, 'fetch', '--quiet', '--depth', '1', url, ref]);
-        await run('git', ['-C', tmp, 'checkout', '--quiet', 'FETCH_HEAD']);
-    } else {
-        await remoteGit(['clone', '--quiet', '--depth', '1', '--branch', ref, url, tmp]);
-    }
+    await run('git', ['init', '--quiet', tmp]);
+    await remoteGit(['-C', tmp, 'fetch', '--quiet', '--depth', '1', url, `refs/tags/${ref}`]);
+    await run('git', ['-C', tmp, 'checkout', '--quiet', 'FETCH_HEAD']);
     const { stdout } = await run('git', ['-C', tmp, 'rev-parse', 'HEAD']);
     return stdout.trim();
 }
 
-// Moves a finished clone into place. A branch replaces the older clone it supersedes; a tag or SHA keeps
-// whichever complete clone got there first.
-async function install(tmp, dir, parent, replace) {
-    if (await fs.pathExists(dir) && (replace || !(await readCommit(dir)))) {
+// Creates a marker file; a file or link of that name already in the downloaded tree is an error, never written through
+async function writeMarker(dir, name, value, ref) {
+    try {
+        await fs.writeFile(path.join(dir, name), value, { flag: 'wx' });
+    } catch (err) {
+        if (err.code === 'EEXIST') throw new Error(`the tag ${ref} already contains ${name}`);
+        throw err;
+    }
+}
+
+// Moves a finished download into place. An incomplete directory (no commit record) is replaced; a complete one
+// that got there first is kept (a tag never replaces a complete download).
+async function install(tmp, dir, parent) {
+    if (await fs.pathExists(dir) && !(await readCommit(dir))) {
         const old = path.join(parent, `.tmp-${crypto.randomBytes(6).toString('hex')}`);
         await fs.rename(dir, old).catch(() => { }); // a concurrent run may have moved it already
         await fs.remove(old).catch(() => { });
@@ -145,39 +177,46 @@ async function install(tmp, dir, parent, replace) {
     try {
         await fs.rename(tmp, dir);
     } catch (err) {
-        if (!(await readCommit(dir))) throw err; // lost the race to a complete clone: use it
+        if (!(await readCommit(dir))) throw err; // lost the race to a complete download: use it
         await fs.remove(tmp);
     }
 }
 
-// A tag or a full commit SHA is immutable: clone it once (shallow, no credentials), then serve it from disk.
-// A branch moves: every call asks the remote for its head and clones again when the cached commit is behind.
-// The clone lands in a temporary sibling and is renamed into place, so readers never see half a template.
-async function ensure({ repo, ref, cacheDir = defaultCacheDir(), remoteUrl } = {}) {
+// A release tag is downloaded once (shallow, no credentials), then served from disk. ref must be a tag name: a
+// branch or a commit id is refused. commit (optional, 40-hex): the commit the tag must point to; for a pinned
+// repo and tag on its own remote it defaults to the pin's. The download must be the commit the remote names for
+// the tag (and the expected one), must hold no symbolic links, and lands in a temporary sibling renamed into
+// place, so readers never see half a template. A cached template at another commit is not served.
+async function ensure({ repo, ref, cacheDir = defaultCacheDir(), remoteUrl, commit } = {}) {
     validateTarget(repo, ref);
+    const expected = expectedCommit({ repo, ref, commit, remoteUrl });
 
     const dir = templateDir(cacheDir, repo, ref);
     const parent = path.dirname(dir);
-    if (await servableFromCache(dir, ref)) return { dir, ref, commit: await readCommit(dir) };
+    const cached = await cacheState(dir, ref, expected);
+    if (cached.state === 'ok') return { dir, ref, commit: cached.commit };
+    if (cached.state === 'mismatch') throw cacheMismatch(repo, ref);
 
     const url = remoteUrl || `https://github.com/${repo}.git`;
     let tmp = null;
+    let head = null;
     try {
-        const remote = await resolveRemoteRef(url, ref);
-        const cached = await readCommit(dir);
-        if (remote.kind === 'branch' && cached === remote.commit && (await readMarker(dir, REF_FILE_NAME)) === remote.marker) {
-            return { dir, ref, commit: cached };
+        const tagCommit = await resolveRemoteRef(url, ref);
+        if (expected && tagCommit !== expected) {
+            throw new Error(`the tag ${ref} points to ${tagCommit}, not the expected commit ${expected}`);
         }
 
         await fs.ensureDir(parent);
         await removeStaleTemps(parent);
         tmp = path.join(parent, `.tmp-${crypto.randomBytes(6).toString('hex')}`);
-        const commit = await download(url, ref, tmp);
+        head = await download(url, ref, tmp);
         await fs.remove(path.join(tmp, '.git'));
-        await fs.writeFile(path.join(tmp, COMMIT_FILE_NAME), `${commit}\n`);
-        await fs.writeFile(path.join(tmp, REF_FILE_NAME), `${remote.marker}\n`);
-        await install(tmp, dir, parent, remote.kind === 'branch');
-        return { dir, ref, commit: await readCommit(dir) };
+        if (head !== tagCommit) throw new Error(`the downloaded tag ${ref} is ${head}, not ${tagCommit} as the remote listed it`);
+        await assertNoLinks(tmp, `the tag ${ref}`);
+        await writeMarker(tmp, COMMIT_FILE_NAME, `${head}\n`, ref);
+        await writeMarker(tmp, REF_FILE_NAME, `refs/tags/${ref}\n`, ref);
+        await install(tmp, dir, parent);
+        tmp = null;
     } catch (err) {
         if (tmp) await fs.remove(tmp).catch(() => { });
         const reason = err.code === 'ENOENT'
@@ -187,6 +226,10 @@ async function ensure({ repo, ref, cacheDir = defaultCacheDir(), remoteUrl } = {
             `Could not download the template ${repo}@${ref}: ${reason}. Check that git is installed and the network is reachable.`
         );
     }
+    // A concurrent run may have installed its download first: serve it only when it is the same commit
+    const installed = await cacheState(dir, ref, head);
+    if (installed.state !== 'ok') throw cacheMismatch(repo, ref);
+    return { dir, ref, commit: installed.commit };
 }
 
 module.exports = { ensure, isCached, clear, templateDir, defaultCacheDir, TemplateFetchError };

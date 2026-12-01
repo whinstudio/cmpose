@@ -94,7 +94,7 @@ test('a generation sweeps stale work dirs in its output dir', async (t) => {
     const live = await workDir(outputDir, '.cmpose-kkkkkkkkkkkk');
     const cacheEnsure = async (req) => ({ dir: template, ref: req.ref, commit: 'a'.repeat(40) });
     const r = await runBackendGenerate(
-        { projectName: 'NotesBackend', appName: 'notes-api', packageName: 'com.acme.notes', outputDir, templateRef: 'backend-template-test' },
+        { projectName: 'NotesBackend', appName: 'notes-api', packageName: 'com.acme.notes', outputDir },
         { cacheDir: await parent(t), cacheEnsure }
     );
     assert.notStrictEqual(r.isError, true, r.content?.[0]?.text);

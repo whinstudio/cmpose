@@ -106,8 +106,10 @@ template, so a given version always generates the same project.
 - **Needs 4.0:** renaming or removing a tool, field, flag, value or error code; refusing input a
   3.x release accepted; changing a default.
 - **Not covered:** the contents of the generated projects (they follow the pinned templates),
-  the text of warnings, errors and hints, and `templateRef` / `backendTemplateRef` pointing at a
-  tag other than the pinned one (accepted as is; an older tag may lack newer options).
+  the text of warnings, errors and hints, and generating from a tag other than the pinned one.
+  `templateRef` / `backendTemplateRef` accept only released tags of their own template; a tag
+  other than the pinned one gives a warning (its commit is not verified, and an older tag may
+  lack newer options).
 
 For agents: call a `*_describe` tool first (options, rules, the pins and whether they are cached),
 then the matching `*_validate` with the planned input (nothing is downloaded or written), fix

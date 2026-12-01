@@ -17,8 +17,14 @@ const isSecretName = (name) => name !== '.env.example' && (name === '.env' || na
 const LOCAL_DIRTY_WARNING = 'The local template checkout has uncommitted changes; the project holds them.';
 
 // Copies a local checkout into dest: only git's tracked files, or (outside git) all but the working and secret files.
-// Returns the warnings the result carries.
+// The copy must hold no symbolic links. Returns the warnings the result carries.
 async function copyLocalTemplate(dir, dest) {
+    const warnings = await copyLocalFiles(dir, dest);
+    await core.assertNoLinks(dest, 'The local template checkout (CMPOSE_BACKEND_TEMPLATE_DIR)');
+    return warnings;
+}
+
+async function copyLocalFiles(dir, dest) {
     let copy;
     try {
         copy = await copyTrackedFiles(dir, dest);
@@ -65,7 +71,7 @@ async function resolveBackendTemplate({
     const template = { repo, ref: templateRef || core.pins.backend.ref, cacheDir };
     const pending = pendingProblem(template.ref, refField);
     if (pending) throw new TypeError(pending);
-    const cached = await core.templateCache.isCached(template);
+    const cached = await core.templateCache.isCached({ ...template, remoteUrl });
     onProgress(cached ? `Preparing the ${label}` : `Downloading the ${label} (first run only)`);
     const cache = await cacheEnsure({ ...template, remoteUrl });
     return { dir: cache.dir, repo, ref: cache.ref, commit: cache.commit, local: false };

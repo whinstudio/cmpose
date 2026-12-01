@@ -87,7 +87,7 @@ test('game_describe returns unity 6000.3.25f1 and the pin', async () => {
     assert.notStrictEqual(r.isError, true);
     assert.strictEqual(r.structuredContent.engine, 'unity');
     assert.strictEqual(r.structuredContent.unityVersion, '6000.3.25f1');
-    assert.deepStrictEqual(r.structuredContent.template, { repo: core.pins.game.repo, ref: core.pins.game.ref });
+    assert.deepStrictEqual(r.structuredContent.template, { repo: core.pins.game.repo, ref: core.pins.game.ref, commit: core.pins.game.commit });
     assert.deepStrictEqual(JSON.parse(r.content[0].text), r.structuredContent);
     await close();
 });
@@ -118,6 +118,37 @@ test('generates a blank project with a module', async () => {
     assert.strictEqual(record.generatorVersion, `mcp@${require('../package.json').version}`);
     assert.deepStrictEqual(await leftovers(outputDir), []);
     await cleanup();
+});
+
+test('a released game tag other than the pin generates with a warning that its commit is not verified', async () => {
+    const ref = 'game-template-2026.11.30';
+    const remote = await makeGameTemplateRepo(ref);
+    const { client, outputDir, cleanup } = await setup({ remoteUrl: remote.url });
+    try {
+        const r = await generate(client, { outputDir, templateRef: ref });
+        assert.notStrictEqual(r.isError, true, r.content?.[0]?.text);
+        assert.deepStrictEqual(r.structuredContent.template, { repo: core.pins.game.repo, ref, commit: remote.commit });
+        const warning = `templateRef ${ref} is not the template this cmpose version pins (${core.pins.game.ref}); its commit is not verified.`;
+        assert.ok(r.structuredContent.warnings.includes(warning), r.structuredContent.warnings.join(' | '));
+        assert.ok(r.content[0].text.split('\n').includes(`Warning: ${warning}`), r.content[0].text);
+    } finally {
+        await cleanup();
+        await remote.cleanup();
+    }
+});
+
+test('the pinned game tag, given or left out, adds no template warning', async () => {
+    const { client, outputDir, cleanup } = await setup();
+    try {
+        for (const [projectName, extra] of [['Given', { templateRef: core.pins.game.ref }], ['Omitted', {}]]) {
+            const r = await generate(client, { ...extra, projectName, outputDir });
+            assert.notStrictEqual(r.isError, true, r.content?.[0]?.text);
+            assert.ok(!r.structuredContent.warnings.some((w) => /is not the template this cmpose version pins/.test(w)),
+                r.structuredContent.warnings.join(' | '));
+        }
+    } finally {
+        await cleanup();
+    }
 });
 
 test('refuses a non-empty target', async () => {

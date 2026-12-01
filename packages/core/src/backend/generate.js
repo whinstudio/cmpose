@@ -7,6 +7,7 @@ const { applySharingOption, applySampleOption, removeResolverTools } = require('
 const { applyBackendIdentity } = require('./identity');
 const { writeBackendRecord } = require('./record');
 const { verifyBackendProject } = require('./verifier');
+const { assertNoLinks } = require('../treeLinks');
 
 // The template cache's own records, the template's gate and notes and its LICENSE (the template's, not the user's
 // project's) never reach the project (tools/deploy-lint.sh stays)
@@ -35,6 +36,7 @@ async function backendModules(projectDir, packageName) {
 // Turns a fresh backend template copy (projectDir) into the requested project, in place. value: validateBackend().value.
 // templateRef and templateCommit default to the cache's markers. Throws when a step fails or the result fails verification.
 async function generateBackend(value, { projectDir, templateRef = null, templateCommit = null, generatorVersion = null, now = new Date() }) {
+    await assertNoLinks(projectDir, 'The template copy');
     const readMarker = (name) => fs.readFile(path.join(projectDir, name), 'utf8').then((v) => v.trim() || null, () => null);
     const ref = templateRef || (await readMarker(REF_FILE_NAME));
     const commit = templateCommit || (await readMarker(COMMIT_FILE_NAME));

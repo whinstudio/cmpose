@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 const fs = require('fs-extra');
 const { ensure, clear, templateDir, defaultCacheDir, TemplateFetchError } = require('../src/templateCache');
+const { execFileSync } = require('child_process');
 const { makeGitTemplateRepo } = require('./support/gitTemplateRepo');
 
 const REPO = 'Owner/Template';
@@ -111,40 +112,151 @@ test('a tag ref is served from the cache', async () => {
     await fs.remove(cacheDir);
 });
 
-test('a branch ref picks up a new commit', async () => {
+test('a branch name is refused: only tags are resolved', async () => {
     const { isCached } = require('../src/templateCache');
     const remote = await makeGitTemplateRepo('template-test');
     const cacheDir = await tmpCache();
     const target = { repo: REPO, ref: 'main', cacheDir, remoteUrl: remote.url };
-    const first = await ensure(target);
-    assert.strictEqual(first.commit, remote.commit);
-    assert.strictEqual((await fs.readFile(path.join(first.dir, '.template-ref'), 'utf8')).trim(), 'refs/heads/main');
-    assert.strictEqual(await isCached(target), false); // a branch always asks the remote
-
-    const next = commitOnRemote(remote.url, 'added.txt');
-    const second = await ensure(target);
-    assert.strictEqual(second.dir, first.dir);
-    assert.strictEqual(second.commit, next);
-    assert.strictEqual(await fs.readFile(path.join(second.dir, 'added.txt'), 'utf8'), 'added.txt\n');
-    assert.deepStrictEqual(await fs.readdir(path.dirname(second.dir)), ['main']); // the old clone is gone
-
-    // Unchanged branch: same commit, and an unreachable remote is an error, not a stale answer
-    assert.deepStrictEqual(await ensure(target), second);
+    await assert.rejects(ensure(target), (err) => err instanceof TemplateFetchError && /no tag named main/.test(err.message));
+    assert.strictEqual(await isCached(target), false);
+    assert.deepStrictEqual(await fs.readdir(path.join(cacheDir, 'templates', 'Owner__Template')).catch(() => []), []);
     await remote.cleanup();
-    await assert.rejects(ensure(target), TemplateFetchError);
     await fs.remove(cacheDir);
 });
 
-test('a full commit SHA is cloned once and served from the cache', async () => {
+test('a tag and a branch of the same name: the tag\'s commit is used', async () => {
+    const remote = await makeGitTemplateRepo('template-test');
+    remote.git('tag', 'same-name');
+    remote.git('checkout', '-q', '-b', 'same-name');
+    const branchCommit = await remote.commitChange({ 'branch-only.txt': 'branch\n' });
+    remote.git('checkout', '-q', 'main');
+    const cacheDir = await tmpCache();
+    const got = await ensure({ repo: REPO, ref: 'same-name', cacheDir, remoteUrl: remote.url });
+    assert.strictEqual(got.commit, remote.commit);
+    assert.notStrictEqual(got.commit, branchCommit);
+    assert.strictEqual(await fs.pathExists(path.join(got.dir, 'branch-only.txt')), false);
+    assert.strictEqual((await fs.readFile(path.join(got.dir, '.template-ref'), 'utf8')).trim(), 'refs/tags/same-name');
+    await remote.cleanup();
+    await fs.remove(cacheDir);
+});
+
+test('a full commit id is refused as a ref, even one the remote would serve', async () => {
+    const remote = await makeGitTemplateRepo('template-test');
+    const loose = await remote.commitChange({ 'loose.txt': 'loose\n' });
+    remote.git('reset', '-q', '--hard', remote.commit); // no branch or tag points at `loose` any more
+    // The remote really serves that commit by id
+    const probe = await tmpCache();
+    execFileSync('git', ['init', '-q', probe]);
+    execFileSync('git', ['-C', probe, 'fetch', '-q', '--depth', '1', remote.url, loose]);
+    await fs.remove(probe);
+
+    const cacheDir = await tmpCache();
+    for (const ref of [loose, remote.commit]) {
+        await assert.rejects(ensure({ repo: REPO, ref, cacheDir, remoteUrl: remote.url }),
+            (err) => err instanceof TypeError || err instanceof TemplateFetchError, ref);
+    }
+    assert.deepStrictEqual(await fs.readdir(cacheDir), []);
+    await remote.cleanup();
+    await fs.remove(cacheDir);
+});
+
+test('an annotated tag resolves to the commit it points to', async () => {
+    const remote = await makeGitTemplateRepo('template-test');
+    const tagged = await remote.commitChange({ 'annotated.txt': 'a\n' });
+    remote.git('tag', '-a', 'template-annotated', '-m', 'release');
+    remote.git('reset', '-q', '--hard', remote.commit);
+    const cacheDir = await tmpCache();
+    const got = await ensure({ repo: REPO, ref: 'template-annotated', cacheDir, remoteUrl: remote.url, commit: tagged });
+    assert.strictEqual(got.commit, tagged);
+    assert.strictEqual(await fs.readFile(path.join(got.dir, 'annotated.txt'), 'utf8'), 'a\n');
+    // A lightweight tag with the expected commit given works the same way
+    const light = await ensure({ repo: REPO, ref: 'template-test', cacheDir, remoteUrl: remote.url, commit: remote.commit });
+    assert.strictEqual(light.commit, remote.commit);
+    await remote.cleanup();
+    await fs.remove(cacheDir);
+});
+
+test('a tag that points elsewhere than the expected commit fails and leaves no cache', async () => {
     const remote = await makeGitTemplateRepo('template-test');
     const cacheDir = await tmpCache();
-    const first = await ensure({ repo: REPO, ref: remote.commit, cacheDir, remoteUrl: remote.url });
-    assert.strictEqual(first.commit, remote.commit);
-    assert.strictEqual(await fs.pathExists(path.join(first.dir, '.git')), false);
-    await remote.cleanup(); // immutable: no remote needed the second time
-    assert.deepStrictEqual(await ensure({ repo: REPO, ref: remote.commit, cacheDir, remoteUrl: remote.url }), first);
+    await assert.rejects(
+        ensure({ repo: REPO, ref: 'template-test', cacheDir, remoteUrl: remote.url, commit: 'b'.repeat(40) }),
+        (err) => err instanceof TemplateFetchError && /expected commit/.test(err.message)
+    );
+    assert.deepStrictEqual(await fs.readdir(path.join(cacheDir, 'templates', 'Owner__Template')).catch(() => []), []);
+    await assert.rejects(ensure({ repo: REPO, ref: 'template-test', cacheDir, remoteUrl: remote.url, commit: 'not-a-commit' }), TypeError);
+    await remote.cleanup();
     await fs.remove(cacheDir);
 });
+
+test('a cached template whose commit is not the expected one is not served', async () => {
+    const { isCached } = require('../src/templateCache');
+    const remote = await makeGitTemplateRepo('template-test');
+    const cacheDir = await tmpCache();
+    const target = { repo: REPO, ref: 'template-test', cacheDir, remoteUrl: remote.url };
+    await ensure(target);
+    assert.strictEqual(await isCached({ ...target, commit: remote.commit }), true);
+    assert.strictEqual(await isCached({ ...target, commit: 'b'.repeat(40) }), false);
+    await assert.rejects(ensure({ ...target, commit: 'b'.repeat(40) }),
+        (err) => err instanceof TemplateFetchError && /does not match the expected commit/.test(err.message) && /cache_clear/.test(err.message));
+    await remote.cleanup();
+    await fs.remove(cacheDir);
+});
+
+test('a pinned template is checked against the pin\'s commit', async () => {
+    const { isCached } = require('../src/templateCache');
+    const pins = require('../src/pins');
+    const cacheDir = await tmpCache();
+    const target = { repo: pins.cmp.repo, ref: pins.cmp.ref, cacheDir };
+    const dir = templateDir(cacheDir, target.repo, target.ref);
+    await fs.outputFile(path.join(dir, '.template-ref'), `refs/tags/${pins.cmp.ref}\n`);
+    await fs.outputFile(path.join(dir, '.template-commit'), `${'b'.repeat(40)}\n`);
+    assert.strictEqual(await isCached(target), false);
+    await assert.rejects(ensure(target), (err) => err instanceof TemplateFetchError && /cache_clear/.test(err.message));
+    await fs.outputFile(path.join(dir, '.template-commit'), `${pins.cmp.commit}\n`);
+    assert.strictEqual(await isCached(target), true);
+    assert.deepStrictEqual(await ensure(target), { dir, ref: pins.cmp.ref, commit: pins.cmp.commit });
+    await fs.remove(cacheDir);
+});
+
+for (const [name, links] of [
+    ['a relative file link', { 'docs/readme-link.md': '../README.md' }],
+    ['an absolute file link', { 'abs-link': '/etc/hosts' }],
+    ['a relative directory link', { 'linked-dir': 'gradle' }],
+    ['an absolute directory link', { 'nested/abs-dir': os.tmpdir() }]
+]) {
+    test(`a tag whose tree has ${name} fails and leaves no cache`, async () => {
+        const remote = await makeGitTemplateRepo('template-base');
+        await remote.commitChange({}, { links });
+        remote.git('tag', 'template-linked');
+        const cacheDir = await tmpCache();
+        await assert.rejects(ensure({ repo: REPO, ref: 'template-linked', cacheDir, remoteUrl: remote.url }),
+            (err) => err instanceof TemplateFetchError && /symbolic links/.test(err.message) && err.message.includes(Object.keys(links)[0]));
+        assert.deepStrictEqual(await fs.readdir(path.join(cacheDir, 'templates', 'Owner__Template')).catch(() => []), []);
+        await remote.cleanup();
+        await fs.remove(cacheDir);
+    });
+}
+
+for (const [name, change] of [
+    ['a tracked .template-commit file', [{ '.template-commit': `${'c'.repeat(40)}\n` }, {}]],
+    ['a tracked .template-ref file', [{ '.template-ref': 'refs/tags/other\n' }, {}]],
+    ['a .template-commit link', [{}, { links: { '.template-commit': 'settings.gradle.kts' } }]],
+    ['a .template-ref link to a missing file', [{}, { links: { '.template-ref': 'no-such-file' } }]]
+]) {
+    test(`a tag whose tree has ${name} fails instead of writing the marker through it`, async () => {
+        const remote = await makeGitTemplateRepo('template-base');
+        const settings = await fs.readFile(path.join(remote.url, 'settings.gradle.kts'), 'utf8');
+        await remote.commitChange(...change);
+        remote.git('tag', 'template-marked');
+        const cacheDir = await tmpCache();
+        await assert.rejects(ensure({ repo: REPO, ref: 'template-marked', cacheDir, remoteUrl: remote.url }), TemplateFetchError);
+        assert.deepStrictEqual(await fs.readdir(path.join(cacheDir, 'templates', 'Owner__Template')).catch(() => []), []);
+        assert.strictEqual(await fs.readFile(path.join(remote.url, 'settings.gradle.kts'), 'utf8'), settings);
+        await remote.cleanup();
+        await fs.remove(cacheDir);
+    });
+}
 
 // --- clear: only <cacheDir>/templates, never what a symlink in it points to ---
 

@@ -19,6 +19,7 @@ const { buildGenerationRecord, writeGenerationRecord } = require('./generationRe
 const { verifyGeneratedProject, deepLinkHandlerPath } = require('./generationVerifier');
 const { generationWarnings } = require('./warnings');
 const { placeServer, SERVER_DIR } = require('./serverFromBackend');
+const { assertNoLinks } = require('./treeLinks');
 
 // Turns a fresh template copy (projectDir) into the requested project, in place.
 // value: validate().value. Throws when the template lacks an option or the result fails verification.
@@ -34,10 +35,12 @@ async function generateCmpProject(value, { projectDir, generatorVersion = null, 
     const insightsOn = templateType === 'blank'
         ? featuresConfig.insights === true
         : await fs.pathExists(path.join(projectDir, INSIGHTS_DIR));
-    // Before anything is touched: server/ comes from the backend template only
+    // Before anything is touched: the copies hold no symbolic links, and server/ comes from the backend template only
+    await assertNoLinks(projectDir, 'The template copy');
     if (backendOn && !(backendTemplate && backendTemplate.dir)) {
         throw new Error('backend: the backend template is required (backendTemplate)');
     }
+    if (backendOn) await assertNoLinks(backendTemplate.dir, 'The backend template copy');
     if (backendOn && (await fs.pathExists(path.join(projectDir, SERVER_DIR)))) {
         throw new Error(`backend: the CMP template already has ${SERVER_DIR}/, which comes from the backend template (use a newer templateRef)`);
     }

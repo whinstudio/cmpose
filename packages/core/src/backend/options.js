@@ -2,6 +2,7 @@
 const path = require('path');
 const fs = require('fs-extra');
 const { kindOf } = require('../markerBlocks');
+const { insideReal } = require('../treeLinks');
 
 // The backend template's optional parts (cmpose:<option>: sharing, sample), resolved exactly as the template's
 // tools/resolve-markers.sh <dir> <option> on|off does (the gate's reference), so a generated project is byte for byte
@@ -134,14 +135,14 @@ async function listFiles(dir, rel = '', out = []) {
     return out;
 }
 
-// The option-only paths: relative, inside the project
+// The option-only paths: relative, inside the project (never through a symbolic link)
 async function readOptionPaths(projectDir, pathsFile) {
     const paths = [];
     for (const raw of (await fs.readFile(path.join(projectDir, pathsFile), 'utf8')).split('\n')) {
         const p = raw.replace(/\r$/, '');
         if (p === '' || p.startsWith('#')) continue;
         const slashed = `/${p}/`;
-        if (slashed.startsWith('//') || slashed.includes('/../') || slashed.includes('/./')) {
+        if (slashed.startsWith('//') || slashed.includes('/../') || slashed.includes('/./') || !(await insideReal(projectDir, p))) {
             throw new Error(`${pathsFile}: '${p}' must be a relative path inside the project`);
         }
         paths.push(p);

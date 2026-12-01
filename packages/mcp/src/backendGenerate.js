@@ -6,7 +6,7 @@ const { newWorkDir } = require('./workDirs');
 const { removeEmptyDir, targetProblem, generatedFacts } = require('./generate');
 const { expandHome } = require('./paths');
 const { stepper } = require('./progress');
-const { fail, invalid, valid, targetRefusal, settingProblem } = require('./results');
+const { fail, invalid, valid, targetRefusal, hiddenDirProblem, settingProblem } = require('./results');
 const { resolveBackendTemplate, copyBackendTemplate, pendingProblem, localTemplateProblem } = require('./backendTemplate');
 
 const NEXT_STEPS_BACKEND = [
@@ -24,6 +24,10 @@ async function checkBackend(args, { templateDir = null } = {}) {
     const input = args && typeof args === 'object' ? { ...args, outputDir: expandHome(args.outputDir) } : args;
     const checked = core.backend.validateBackend(input);
     const errors = checked.ok ? [] : [...checked.errors];
+    if (input && typeof input === 'object' && !errors.some((e) => e.field === 'outputDir' || e.field === 'input')) {
+        const hidden = hiddenDirProblem(input.outputDir);
+        if (hidden) errors.push(hidden);
+    }
     if (templateDir) {
         errors.push(settingProblem(await localTemplateProblem(templateDir)));
     } else if (!errors.some((e) => e.field === 'templateRef')) {
@@ -40,14 +44,19 @@ async function checkBackend(args, { templateDir = null } = {}) {
     return { ok: true, plan: { value, target } };
 }
 
+// The warning for a given ref that is not the pinned tag (none with a local checkout: the ref is ignored there)
+const refWarnings = (templateRef, local) => (local ? []
+    : [core.templateRefs.templateRefWarning(templateRef, 'templateRef', 'backend')].filter(Boolean));
+
 // backend_validate: backend_generate's checks without a download or a write
 async function runBackendValidate(args, { templateDir = null } = {}) {
     const checked = await checkBackend(args, { templateDir });
     if (!checked.ok) return checked.result;
     const { value, target } = checked.plan;
     const template = { repo: core.pins.backend.repo, ref: templateDir ? 'local' : (value.templateRef || core.pins.backend.ref) };
-    return valid(`Valid: backend_generate would write ${target} from ${template.repo}@${template.ref}.`,
-        { projectDir: target, template, settings: value });
+    const warnings = refWarnings(value.templateRef, Boolean(templateDir));
+    return valid([`Valid: backend_generate would write ${target} from ${template.repo}@${template.ref}.`, ...warnings.map((w) => `Warning: ${w}`)].join('\n'),
+        { projectDir: target, template, settings: value, ...(warnings.length ? { warnings } : {}) });
 }
 
 // Validate → template cache → generate in a hidden sibling → rename into place (the runGameGenerate flow).
@@ -85,7 +94,7 @@ async function runBackendGenerate(args, {
         await fs.rename(work, target);
         const localWarning = 'Generated from a local template checkout (CMPOSE_BACKEND_TEMPLATE_DIR), not a released tag'
             + (value.templateRef !== undefined ? `; templateRef ${value.templateRef} was ignored.` : '.');
-        const warnings = cache.local ? [localWarning, ...localWarnings] : [];
+        const warnings = cache.local ? [localWarning, ...localWarnings] : refWarnings(value.templateRef, false);
         const result = {
             projectDir: target, sharing: value.sharing, sample: value.sample, template: record.template, record,
             // A backend has no deep links: the key is there (null) so every generate result has the same shape

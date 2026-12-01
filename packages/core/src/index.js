@@ -11,6 +11,7 @@ module.exports = {
     templateIdentity: require('./templateIdentity'),
     limits: require('./limits'),
     pins: require('./pins'),
+    templateRefs: require('./templateRefs'),
     SCHEMA: contract.SCHEMA,
     contractFacts: contract.contractFacts,
     hashContract: contract.hashContract,
@@ -41,6 +42,9 @@ module.exports = {
     placeServer: require('./serverFromBackend').placeServer,
     deriveServerAppName: require('./serverFromBackend').deriveServerAppName,
     templateCache: require('./templateCache'),
+    // Symbolic links in a tree (templates must have none)
+    findLinks: require('./treeLinks').findLinks,
+    assertNoLinks: require('./treeLinks').assertNoLinks,
     game: require('./game'),
     backend: require('./backend'),
     TemplateFetchError: require('./templateCache').TemplateFetchError
