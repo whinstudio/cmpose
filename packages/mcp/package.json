@@ -34,7 +34,8 @@
   },
   "main": "src/server.js",
   "files": [
-    "src"
+    "src",
+    "npm-shrinkwrap.json"
   ],
   "engines": {
     "node": ">=20"
