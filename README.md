@@ -12,7 +12,7 @@ Generate Compose Multiplatform apps, Unity games and Ktor backends on your own m
 
 You need Node.js 20+ and git. Add the server to Claude Code:
 
-    claude mcp add -s user cmpose -- npx -y @cmpose/mcp@4.0.0
+    claude mcp add -s user cmpose -- npx -y @cmpose/mcp@4.0.1
 
 Pin the version and update it on purpose, after reading the release notes.
 
@@ -83,7 +83,7 @@ Add the server to the client's `mcpServers` configuration:
   "mcpServers": {
     "cmpose": {
       "command": "npx",
-      "args": ["-y", "@cmpose/mcp@4.0.0"]
+      "args": ["-y", "@cmpose/mcp@4.0.1"]
     }
   }
 }
