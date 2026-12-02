@@ -20,6 +20,7 @@ const { verifyGeneratedProject, deepLinkHandlerPath } = require('./generationVer
 const { generationWarnings } = require('./warnings');
 const { placeServer, SERVER_DIR } = require('./serverFromBackend');
 const { assertNoLinks } = require('./treeLinks');
+const { restoreTemplateNames } = require('./templateNames');
 
 // Turns a fresh template copy (projectDir) into the requested project, in place.
 // value: validate().value. Throws when the template lacks an option or the result fails verification.
@@ -47,6 +48,10 @@ async function generateCmpProject(value, { projectDir, generatorVersion = null, 
 
     // An older template without the modules an on flag needs stops here, naming what is missing
     await assertTemplateCapabilities(projectDir, templateType, featuresConfig);
+
+    // The snapshot's .github/<name>.template files get their real names back, before the steps that edit or drop the
+    // CI workflow (server/ restores its own when it is generated)
+    await restoreTemplateNames(projectDir);
 
     // The template's own versions (SDK levels for the log, the README's requirements table)
     const versions = await readTemplateVersions(projectDir);

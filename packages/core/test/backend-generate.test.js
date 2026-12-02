@@ -138,6 +138,30 @@ test('with both names the hidden one wins', async (t) => {
     assert.equal(await exists(projectDir, '.github/dependabot.yml.template'), false);
 });
 
+test('a snapshot\'s .template workflows are restored', async (t) => {
+    const projectDir = await fixtureCopy(t);
+    await fs.outputFile(path.join(projectDir, '.github', 'workflows', 'ci.yml.template'), 'name: ci\n');
+    await fs.outputFile(path.join(projectDir, '.github', 'workflows', 'deploy.yaml.template'), 'name: deploy\n');
+    await fs.outputFile(path.join(projectDir, '.github', 'dependabot.yml.template'), 'version: 2\n');
+    await generateBackend(valueOf({}), { projectDir });
+    assert.equal(await read(projectDir, '.github/workflows/ci.yml'), 'name: ci\n');
+    assert.equal(await read(projectDir, '.github/workflows/deploy.yaml'), 'name: deploy\n');
+    assert.equal(await read(projectDir, '.github/dependabot.yml'), 'version: 2\n');
+    for (const rel of ['.github/workflows/ci.yml.template', '.github/workflows/deploy.yaml.template', '.github/dependabot.yml.template']) {
+        assert.equal(await exists(projectDir, rel), false, rel);
+    }
+});
+
+test('a workflow under both names is refused before anything changes', async (t) => {
+    const projectDir = await fixtureCopy(t);
+    await fs.outputFile(path.join(projectDir, '.github', 'workflows', 'ci.yml'), 'name: plain\n');
+    await fs.outputFile(path.join(projectDir, '.github', 'workflows', 'ci.yml.template'), 'name: hidden\n');
+    await assert.rejects(generateBackend(valueOf({}), { projectDir }),
+        { message: 'The template has both .github/workflows/ci.yml and .github/workflows/ci.yml.template' });
+    assert.ok(await exists(projectDir, 'tools/sharing-paths.txt'));
+    assert.ok(await exists(projectDir, `src/main/kotlin/${TEMPLATE_PKG_DIR}/feature/sample`));
+});
+
 test('the record holds only known options', () => {
     const record = buildBackendRecord({ ...valueOf({ sharing: true }), secret: 'x' }, {});
     assert.equal(record.sharing, true);

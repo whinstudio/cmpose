@@ -8,13 +8,15 @@ const { applyBackendIdentity } = require('./identity');
 const { writeBackendRecord } = require('./record');
 const { verifyBackendProject } = require('./verifier');
 const { assertNoLinks } = require('../treeLinks');
+const { restoreTemplateNames } = require('../templateNames');
 
 // The template cache's own records, the template's gate and notes and its LICENSE (the template's, not the user's
 // project's) never reach the project (tools/deploy-lint.sh stays)
 // Added with the sample option: a template without it is older than this generator (an error, never tolerated)
 const SAMPLE_PATHS_FILE = path.join('tools', 'sample-paths.txt');
 
-// The public snapshot hides .github/dependabot.yml as .github/dependabot.yml.template; the project gets it back under its real name
+// The public snapshot hides .github/dependabot.yml as .github/dependabot.yml.template; the project gets it back under its
+// real name, which wins over a plain dependabot.yml (the other .template names are refused next to their plain name)
 const DEPENDABOT_FILE = path.join('.github', 'dependabot.yml');
 const DEPENDABOT_SNAPSHOT_FILE = path.join('.github', 'dependabot.yml.template');
 
@@ -47,6 +49,12 @@ async function generateBackend(value, { projectDir, templateRef = null, template
             + '(no tools/sample-paths.txt); use a newer backend template tag');
     }
 
+    // 0b. the snapshot's .github/<name>.template files get their real names back
+    if (await fs.pathExists(path.join(projectDir, DEPENDABOT_SNAPSHOT_FILE))) {
+        await fs.move(path.join(projectDir, DEPENDABOT_SNAPSHOT_FILE), path.join(projectDir, DEPENDABOT_FILE), { overwrite: true });
+    }
+    await restoreTemplateNames(projectDir);
+
     // 1. options, sharing then sample (the template gate's order), before the package moves (tools/<option>-paths.txt
     // names the template's package dir); then the resolver's own tools go
     await applySharingOption(projectDir, value.sharing);
@@ -59,10 +67,7 @@ async function generateBackend(value, { projectDir, templateRef = null, template
     await applyBackendIdentity(projectDir, value);
     log.info(`✅ Renamed to ${value.appName} (${value.packageName})`);
 
-    // 3. the snapshot's hidden dependabot file, leftovers, then the record
-    if (await fs.pathExists(path.join(projectDir, DEPENDABOT_SNAPSHOT_FILE))) {
-        await fs.move(path.join(projectDir, DEPENDABOT_SNAPSHOT_FILE), path.join(projectDir, DEPENDABOT_FILE), { overwrite: true });
-    }
+    // 3. leftovers, then the record
     for (const leftover of LEFTOVERS) await fs.remove(path.join(projectDir, leftover));
     const record = await writeBackendRecord(projectDir, value, { templateRef: ref, templateCommit: commit, generatorVersion, now });
 

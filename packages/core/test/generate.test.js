@@ -254,3 +254,54 @@ test('a CMP template that already has server/ fails before the pipeline runs (ba
     assert.ok(await fs.pathExists(path.join(projectDir, '.template-commit')));
     assert.ok(await fs.pathExists(raw));
 });
+
+for (const ci of [true, false]) {
+    test(`ci ${ci ? 'on' : 'off'}: a template's ci.yml.template ${ci ? 'becomes the project\'s ci.yml' : 'goes like ci.yml'}`, async (t) => {
+        const projectDir = await freshCopy();
+        t.after(() => fs.remove(projectDir));
+        await fs.outputFile(path.join(projectDir, '.github', 'workflows', 'ci.yml.template'), 'name: ci\n');
+        const { value, error } = validate({ projectName: 'Demo', appName: 'Demo App', packageName: 'com.example.demo', minSdk: '24', iosVersion: '15.0', ci });
+        assert.ok(value, error);
+        await generateCmpProject(value, { projectDir });
+        assert.strictEqual(await fs.pathExists(path.join(projectDir, '.github', 'workflows', 'ci.yml')), ci);
+        assert.strictEqual(await fs.pathExists(path.join(projectDir, '.github', 'workflows', 'ci.yml.template')), false);
+        if (!ci) assert.strictEqual(await fs.pathExists(path.join(projectDir, '.github')), false);
+        for (const file of await listAll(projectDir)) assert.ok(!file.endsWith('.template'), path.relative(projectDir, file));
+    });
+}
+
+test('a template with ci.yml (no .template names) generates as before', async (t) => {
+    const projectDir = await freshCopy();
+    t.after(() => fs.remove(projectDir));
+    await fs.outputFile(path.join(projectDir, '.github', 'workflows', 'ci.yml'), 'name: ci\n');
+    const { value } = validate({ projectName: 'Demo', appName: 'Demo App', packageName: 'com.example.demo', minSdk: '24', iosVersion: '15.0', ci: true });
+    await generateCmpProject(value, { projectDir });
+    assert.strictEqual(await fs.readFile(path.join(projectDir, '.github', 'workflows', 'ci.yml'), 'utf8'), 'name: ci\n');
+});
+
+test('a template with both ci.yml and ci.yml.template is refused', async (t) => {
+    const projectDir = await freshCopy();
+    t.after(() => fs.remove(projectDir));
+    await fs.outputFile(path.join(projectDir, '.github', 'workflows', 'ci.yml'), 'name: plain\n');
+    await fs.outputFile(path.join(projectDir, '.github', 'workflows', 'ci.yml.template'), 'name: hidden\n');
+    const { value } = validate({ projectName: 'Demo', appName: 'Demo App', packageName: 'com.example.demo', minSdk: '24', iosVersion: '15.0', ci: true });
+    await assert.rejects(generateCmpProject(value, { projectDir }),
+        { message: 'The template has both .github/workflows/ci.yml and .github/workflows/ci.yml.template' });
+});
+
+test('blank with the backend: both templates\' .template names are restored, server/ keeps no .github (backend)', async (t) => {
+    const projectDir = await freshCopy();
+    t.after(() => fs.remove(projectDir));
+    await seedBackendSlice(projectDir);
+    await fs.outputFile(path.join(projectDir, '.github', 'workflows', 'ci.yml.template'), 'name: app\n');
+    const raw = await fixtureCopy(t);
+    await fs.outputFile(path.join(raw, '.github', 'workflows', 'ci.yml.template'), 'name: server\n');
+    await fs.outputFile(path.join(raw, '.github', 'dependabot.yml.template'), 'version: 2\n');
+    const { value, error } = validate({ projectName: 'Demo', appName: 'Demo App', packageName: 'com.example.demo', minSdk: '24', iosVersion: '15.0',
+        templateType: 'blank', featuresConfig: { backend: true }, ci: true });
+    assert.ok(value, error);
+    await generateCmpProject(value, { projectDir, backendTemplate: { dir: raw, ...BACKEND_TEMPLATE }, serverImageCheck: NO_DOCKER });
+    assert.strictEqual(await fs.readFile(path.join(projectDir, '.github', 'workflows', 'ci.yml'), 'utf8'), 'name: app\n');
+    assert.strictEqual(await fs.pathExists(path.join(projectDir, 'server', '.github')), false);
+    for (const file of await listAll(projectDir)) assert.ok(!file.endsWith('.template'), path.relative(projectDir, file));
+});
