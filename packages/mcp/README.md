@@ -14,18 +14,18 @@ Developer guide for generated projects: https://whinstudio.github.io/cmpose/guid
 
 ## Install
 
-Requires Node.js 20+ and git.
+Requires Node.js 20+ and git. Pin the version and update it on purpose, after reading the release notes.
 
 **Claude Code**
 
-    claude mcp add -s user cmpose -- npx -y @cmpose/mcp
+    claude mcp add -s user cmpose -- npx -y @cmpose/mcp@3.0.9
 
 **Claude Desktop, Cursor, Windsurf and other MCP clients** (`mcpServers` config):
 
 ```json
 {
   "mcpServers": {
-    "cmpose": { "command": "npx", "args": ["-y", "@cmpose/mcp"] }
+    "cmpose": { "command": "npx", "args": ["-y", "@cmpose/mcp@3.0.9"] }
   }
 }
 ```
@@ -35,7 +35,7 @@ Requires Node.js 20+ and git.
 ```json
 {
   "servers": {
-    "cmpose": { "type": "stdio", "command": "npx", "args": ["-y", "@cmpose/mcp"] }
+    "cmpose": { "type": "stdio", "command": "npx", "args": ["-y", "@cmpose/mcp@3.0.9"] }
   }
 }
 ```
