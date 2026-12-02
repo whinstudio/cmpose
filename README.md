@@ -12,7 +12,7 @@ Generate Compose Multiplatform apps, Unity games and Ktor backends on your own m
 
 You need Node.js 20+ and git. Add the server to Claude Code:
 
-    claude mcp add -s user cmpose -- npx -y @cmpose/mcp@3.0.9
+    claude mcp add -s user cmpose -- npx -y @cmpose/mcp@4.0.0
 
 Pin the version and update it on purpose, after reading the release notes.
 
@@ -83,7 +83,7 @@ Add the server to the client's `mcpServers` configuration:
   "mcpServers": {
     "cmpose": {
       "command": "npx",
-      "args": ["-y", "@cmpose/mcp@3.0.9"]
+      "args": ["-y", "@cmpose/mcp@4.0.0"]
     }
   }
 }
@@ -93,20 +93,23 @@ VS Code uses a slightly different file: see [packages/mcp/README.md](packages/mc
 
 ## Compatibility
 
-From 1.0.0 the MCP tools follow semantic versioning. The current major is 3.x. Each `@cmpose/mcp`
+From 1.0.0 the MCP tools follow semantic versioning. The current major is 4.x. Each `@cmpose/mcp`
 release depends on the `@cmpose/core` release of the same version and pins one tag of each
 template, so a given version always generates the same project.
 
-- **Stable in 3.x:** the tool names; every input field listed in
+- **Stable in 4.x:** the tool names; every input field listed in
   [packages/mcp/README.md](packages/mcp/README.md#tools), its accepted values and its
   default (the `featuresConfig` keys, the game `flags`, the backend options); the fields of each
   tool's structured result; a refusal's shape (`structuredContent: { ok: false, errors }`, each
   error `{ field, code, message, hint }`) and its `field` and `code` values.
-- **A 3.x release may:** add tools, optional fields, flags, values or error codes; accept input an
+- **A 4.x release may:** add tools, optional fields, flags, values or error codes; accept input an
   earlier release refused; add warnings; move the pinned templates to newer tags (the release
   notes say what the generated projects gain).
-- **Needs 4.0:** renaming or removing a tool, field, flag, value or error code; refusing input a
-  3.x release accepted; changing a default.
+- **Needs 5.0:** renaming or removing a tool, field, flag, value or error code; refusing input a
+  4.x release accepted; changing a default.
+- **4.0 changed:** `templateRef` / `backendTemplateRef` / the game's template ref accept only released tags (a branch
+  or a commit is refused); an output directory inside a hidden folder of the home directory is refused
+  (`hidden_dir`); a template containing symbolic links is refused.
 - **Not covered:** the contents of the generated projects (they follow the pinned templates),
   the text of warnings, errors and hints, and generating from a tag other than the pinned one.
   `templateRef` / `backendTemplateRef` accept only released tags of their own template; a tag
