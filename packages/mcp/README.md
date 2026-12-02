@@ -18,14 +18,14 @@ Requires Node.js 20+ and git. Pin the version and update it on purpose, after re
 
 **Claude Code**
 
-    claude mcp add -s user cmpose -- npx -y @cmpose/mcp@3.0.9
+    claude mcp add -s user cmpose -- npx -y @cmpose/mcp@4.0.0
 
 **Claude Desktop, Cursor, Windsurf and other MCP clients** (`mcpServers` config):
 
 ```json
 {
   "mcpServers": {
-    "cmpose": { "command": "npx", "args": ["-y", "@cmpose/mcp@3.0.9"] }
+    "cmpose": { "command": "npx", "args": ["-y", "@cmpose/mcp@4.0.0"] }
   }
 }
 ```
@@ -35,7 +35,7 @@ Requires Node.js 20+ and git. Pin the version and update it on purpose, after re
 ```json
 {
   "servers": {
-    "cmpose": { "type": "stdio", "command": "npx", "args": ["-y", "@cmpose/mcp@3.0.9"] }
+    "cmpose": { "type": "stdio", "command": "npx", "args": ["-y", "@cmpose/mcp@4.0.0"] }
   }
 }
 ```

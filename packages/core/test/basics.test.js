@@ -10,8 +10,8 @@ test('core exposes its version, template identity, limits and pins', () => {
     assert.deepStrictEqual(core.limits, { minSdkMin: 24, minSdkMax: 36, iosVersionMin: '15.0', iosVersionMax: '26.2', maxModules: 3 });
     const { commit: cmpCommit, ...cmp } = core.pins.cmp;
     const { commit: backendCommit, ...backend } = core.pins.backend;
-    assert.deepStrictEqual(cmp, { repo: 'whinstudio/cmpose-template', ref: 'template-2026.12.01' });
-    assert.deepStrictEqual(backend, { repo: 'whinstudio/cmpose-backend-template', ref: 'backend-template-2026.12.01' });
+    assert.deepStrictEqual(cmp, { repo: 'whinstudio/cmpose-template', ref: 'template-2026.12.02' });
+    assert.deepStrictEqual(backend, { repo: 'whinstudio/cmpose-backend-template', ref: 'backend-template-2026.12.02' });
     // Each pin names the full commit its tag points to (a ...PENDING ref may have none yet)
     assert.deepStrictEqual(Object.keys(core.pins).sort(), ['backend', 'cmp', 'game']);
     assert.ok([cmpCommit, backendCommit].every((c) => /^[0-9a-f]{40}$/.test(c)));

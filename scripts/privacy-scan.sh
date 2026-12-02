@@ -68,7 +68,7 @@ check 'IPv4 address' '' '\b([0-9]{1,3}\.){3}[0-9]{1,3}\b' "$IPV4_ALLOW"
 # - the template pins' commits (packages/core/src/pins.js): commits of the public snapshot repos
 #   whinstudio/cmpose-template, cmpose-game-template and cmpose-backend-template
 # - the actions pinned in .github/workflows/publish.yml: actions/checkout v7.0.1
-PIN_COMMITS='49670b49181fca489f88eb0c1de538c268563b99|2f941aa55f7af357457be977892b5f77b9f3d650|fdb81b5235cb7e6cf361fe7c5917b7540970f48a'
+PIN_COMMITS='768d7570d5497397697f4bd67ceb6fc76114afe6|2f941aa55f7af357457be977892b5f77b9f3d650|5b711a11fd7a555ef79c66e710f3de18ec9e32ce'
 ACTION_COMMITS='3d3c42e5aac5ba805825da76410c181273ba90b1|8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
 HEX40='(^|[^0-9A-Fa-f])[0-9A-Fa-f]{40}([^0-9A-Fa-f]|$)'
 HEX_ALLOW="(^|[^0-9A-Fa-f])($PIN_COMMITS|$ACTION_COMMITS|"
