@@ -1,0 +1,33 @@
+# Publishes @cmpose/core and then @cmpose/mcp to npm with provenance, through npm trusted publishing
+# (an OIDC token from GitHub; no npm token secret). Started by hand from the Actions tab, on develop only.
+name: Publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Only the release commit on develop is published
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Trusted publishing needs npm 11.5.1 or newer, which Node 24 ships; no registry-url (it would expect a token)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm run scan
+      - run: npm publish --provenance --access public -w packages/core
+      - run: npm publish --provenance --access public -w packages/mcp

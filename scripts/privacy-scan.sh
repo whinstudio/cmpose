@@ -67,9 +67,11 @@ check 'IPv4 address' '' '\b([0-9]{1,3}\.){3}[0-9]{1,3}\b' "$IPV4_ALLOW"
 # (sha256 and the like) are not matched.
 # - the template pins' commits (packages/core/src/pins.js): commits of the public snapshot repos
 #   whinstudio/cmpose-template, cmpose-game-template and cmpose-backend-template
+# - the actions pinned in .github/workflows/publish.yml: actions/checkout v7.0.1
 PIN_COMMITS='49670b49181fca489f88eb0c1de538c268563b99|2f941aa55f7af357457be977892b5f77b9f3d650|fdb81b5235cb7e6cf361fe7c5917b7540970f48a'
+ACTION_COMMITS='3d3c42e5aac5ba805825da76410c181273ba90b1|8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
 HEX40='(^|[^0-9A-Fa-f])[0-9A-Fa-f]{40}([^0-9A-Fa-f]|$)'
-HEX_ALLOW="(^|[^0-9A-Fa-f])($PIN_COMMITS|"
+HEX_ALLOW="(^|[^0-9A-Fa-f])($PIN_COMMITS|$ACTION_COMMITS|"
 for c in 0 1 2 3 4 5 6 7 8 9 a b c d e f A B C D E F; do HEX_ALLOW="$HEX_ALLOW$c{40}|"; done
 HEX_ALLOW="${HEX_ALLOW%|})([^0-9A-Fa-f]|\$)"
 check 'commit hash' '' "$HEX40" "$HEX_ALLOW"
