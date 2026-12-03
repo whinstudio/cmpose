@@ -1,6 +1,7 @@
 # cmpose
 
-Generate Compose Multiplatform apps, Unity games and Ktor backends on your own machine, from any AI agent, through MCP.
+Generate Compose Multiplatform apps, Unity games and Ktor backends with purchases, ads, analytics, sign-in and
+feature modules already wired in, from tested templates, on your own machine. Your AI agent drives it through MCP.
 
 **MIT licensed. No account, no API key, no server: it runs on your machine.**
 
@@ -37,6 +38,32 @@ name are yours throughout.
 App and game options apply to the `blank` template.
 Every option, tool and input: [packages/mcp/README.md](packages/mcp/README.md).
 Developer guide for generated projects: https://whinstudio.github.io/cmpose/guide.html
+
+## cmpose and `kotlin new`
+
+JetBrains' [`kotlin new`](https://kotlin-toolchain.org/latest/cli/) (Kotlin Toolchain) and
+[kmp.new](https://kmp.jetbrains.com/) give you a clean, official starting point. cmpose starts
+where they stop: a project that already has the parts most apps add in their first weeks.
+
+| | `kotlin new` (Kotlin Toolchain 0.14.1) | cmpose 4.0.1 |
+|---|---|---|
+| How you use it | Interactive CLI or flags; kmp.new in the browser | Ask your AI agent; it calls the local MCP server |
+| Build | Kotlin Toolchain (`project.yaml`, Alpha) | Gradle |
+| App targets | Android, iOS, desktop, web, server | Android, iOS |
+| Starter app | One screen with a button | A sample app (`showcase`) or an empty shell (`blank`) |
+| DI and navigation | Not included | Koin, Navigation |
+| Data | Not included | Ktor networking, Room, DataStore |
+| SDKs | Not included | RevenueCat purchases, AdMob ads with consent, Firebase Crashlytics and Analytics |
+| Structure | `shared` and `core` modules | Up to 3 feature modules, theming, multi-language |
+| Quality | Sample platform tests | Unit tests, detekt, optional GitHub Actions CI |
+| Server | Ktor hello-world module, or a Ktor / Spring Boot template | Ktor backend with Firebase sign-in, PostgreSQL, file uploads, sharing, Docker |
+| Games | Not included | Unity 6 mobile game (2D or 3D) with saving, ads, purchases, leaderboards |
+| Own templates | Only the four built-in ones | Pinned, tested templates; one version always generates the same project |
+| Agent setup | `AGENTS.md`, Compose Hot Reload and klibs.io MCP servers | Skills for Claude Code (see below) |
+
+Pick `kotlin new` for desktop or web targets, Compose Hot Reload or the Kotlin Toolchain build.
+Pick cmpose when you want a mobile app, game or backend that is ready for real features on day one.
+Compared on 3 Dec 2026 against Kotlin Toolchain 0.14.1.
 
 ## Building what it generates
 
@@ -146,3 +173,5 @@ in `generate.backend.real.test.js`) run only when it is set, e.g.
 ## License
 
 [MIT](LICENSE)
+
+Built by [Whin Studio](https://whin.studio).
