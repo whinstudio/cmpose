@@ -1,7 +1,7 @@
 {
   "name": "@cmpose/core",
   "version": "4.0.1",
-  "description": "cmpose project generator core (Compose Multiplatform)",
+  "description": "cmpose generator library: Compose Multiplatform apps, Unity games and Ktor backends from pinned, tested templates",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -19,7 +19,9 @@
     "generator",
     "scaffold",
     "android",
-    "ios"
+    "ios",
+    "ktor",
+    "unity"
   ],
   "main": "src/index.js",
   "files": [
