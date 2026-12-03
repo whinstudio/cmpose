@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in cmpose or a generated project does not work
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: cmpose version
+      description: The `@cmpose/mcp` version you run (e.g. 4.0.1)
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: MCP client and OS
+      placeholder: Claude Code 2.x on macOS 26
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What were you generating?
+      options:
+        - Compose Multiplatform app
+        - Unity game
+        - Ktor backend
+        - Not generation (install, MCP server, other)
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Tool and input
+      description: The tool you called and its input, or attach `.cmpose/generation.json` from the generated project
+      render: json
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: For a build failure, paste the first error lines
+    validations:
+      required: true

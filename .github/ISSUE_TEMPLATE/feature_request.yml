@@ -1,0 +1,27 @@
+name: Feature request
+description: An option, integration or template you would like cmpose to generate
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Which part?
+      options:
+        - Compose Multiplatform app
+        - Unity game
+        - Ktor backend
+        - A new kind of template
+        - The MCP server or tools
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to build, and what is missing?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How should it look in the generated project?
+      description: Optional. Libraries, options or a sketch of the input

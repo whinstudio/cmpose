@@ -170,6 +170,12 @@ in `packages/core/test/backend-generate.real.test.js` (and, together with `CMP_R
 in `generate.backend.real.test.js`) run only when it is set, e.g.
 `CMP_REAL_TEMPLATE_DIR=/path/to/template-checkout CMPOSE_BACKEND_TEMPLATE_DIR=/path/to/backend-template-checkout npm test`.
 
+## Feedback
+
+If cmpose saved you time, a star helps other developers find it. Something broke, or an integration is missing?
+[Open an issue](https://github.com/whinstudio/cmpose/issues/new/choose); pull requests are welcome, see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 [MIT](LICENSE)

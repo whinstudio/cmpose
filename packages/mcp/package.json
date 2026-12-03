@@ -2,7 +2,7 @@
   "name": "@cmpose/mcp",
   "version": "4.0.1",
   "mcpName": "io.github.Keremturker/cmpose",
-  "description": "MCP server that generates buildable Compose Multiplatform (Android + iOS) projects and Unity game projects locally from any AI agent",
+  "description": "Local MCP server that generates buildable Compose Multiplatform apps, Unity games and Ktor backends from tested templates, from any AI agent",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -27,7 +27,9 @@
     "unity",
     "game",
     "ai-agent",
-    "mcp-server"
+    "mcp-server",
+    "ktor",
+    "backend"
   ],
   "bin": {
     "cmpose-mcp": "src/server.js"

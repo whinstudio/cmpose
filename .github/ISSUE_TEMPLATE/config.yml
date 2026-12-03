@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Developer guide for generated projects
+    url: https://whinstudio.github.io/cmpose/guide.html
+    about: How the generated app is structured, and how to add modules, screens and integrations
