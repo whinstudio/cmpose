@@ -19,7 +19,7 @@ test('clones Sample with new guids, renamed names, keys and string files', async
     const d = await project(t);
     assert.deepStrictEqual(await cloneModules(d, ['shop'], { seed: 'com.acme.game' }), ['Assets/_Project/Features/Shop']);
     const inst = await read(d, 'Assets/_Project/Features/Shop/Installer/ShopInstaller.cs');
-    assert.match(inst, /namespace Kturker\.UnityBase\.Features\.Shop\.Installer/);
+    assert.match(inst, /namespace Cmpose\.GameTemplate\.Features\.Shop\.Installer/);
     assert.ok(await fs.pathExists(path.join(d, 'Assets/_Project/Features/Shop/Resources/Strings/en/shop.json')));
     assert.match(await read(d, 'Assets/_Project/Features/Shop/Resources/Strings/en/shop.json'), /"shop\.greeting"/);
     const oldGuid = /guid: (\w+)/.exec(await read(d, 'Assets/_Project/Features/Sample/Installer/SampleInstaller.cs.meta'))[1];
@@ -49,11 +49,11 @@ test('wires the installer, its using line and the App asmdef reference', async (
     const d = await project(t);
     await cloneModules(d, ['shop', 'quests'], { seed: 's' });
     const gi = await read(d, 'Assets/_Project/App/Game/GameInstaller.cs');
-    assert.match(gi, /using Kturker\.UnityBase\.Features\.Shop\.Installer;/);
+    assert.match(gi, /using Cmpose\.GameTemplate\.Features\.Shop\.Installer;/);
     assert.match(gi, /if \(registerViews\) new ShopInstaller\(registerViews\)\.Install\(builder\);\n\s*if \(registerViews\) new QuestsInstaller\(registerViews\)\.Install\(builder\);\n\s*\/\/ cmpose:features:end/);
-    const app = JSON.parse(await read(d, 'Assets/_Project/App/Kturker.UnityBase.App.asmdef'));
-    assert.ok(app.references.includes('Kturker.UnityBase.Features.Shop.Installer'));
-    assert.ok(app.references.includes('Kturker.UnityBase.Features.Quests.Installer'));
+    const app = JSON.parse(await read(d, 'Assets/_Project/App/Cmpose.GameTemplate.App.asmdef'));
+    assert.ok(app.references.includes('Cmpose.GameTemplate.Features.Shop.Installer'));
+    assert.ok(app.references.includes('Cmpose.GameTemplate.Features.Quests.Installer'));
 });
 
 test('clones lose the parts of turned-off flags', async (t) => {
@@ -61,7 +61,7 @@ test('clones lose the parts of turned-off flags', async (t) => {
     await cloneModules(d, ['shop'], { seed: 's' });
     const manifest = JSON.parse(await read(d, '.cmpose/flags.json'));
     assert.ok(manifest.flags.ads.paths.includes('Assets/_Project/Features/Shop/Ads'));
-    assert.ok(manifest.flags.ads.asmdefs.includes('Kturker.UnityBase.Features.Shop.Ads'));
+    assert.ok(manifest.flags.ads.asmdefs.includes('Cmpose.GameTemplate.Features.Shop.Ads'));
     assert.ok(!manifest.flags.sample.paths.some((p) => p.includes('/Shop')));
     await applyFlags(d, { kind: 'blank', off: ['ads'] });
     assert.ok(!(await fs.pathExists(path.join(d, 'Assets/_Project/Features/Shop/Ads'))));
@@ -86,12 +86,12 @@ const ANCHORS = [
     ['the GameInstaller', (d) => fs.remove(path.join(d, 'Assets/_Project/App/Game/GameInstaller.cs')), /GameInstaller\.cs not found/],
     ['the features markers', (d) => edit(d, GI, (s) => s.replace('// cmpose:features:end', '')), /cmpose:features:start … .*not found/],
     ['the SampleInstaller line', (d) => edit(d, GI, (s) => s.replace(/^.*new SampleInstaller\(.*$/m, '')), /the SampleInstaller line .*not found/],
-    ['the Sample using line', (d) => edit(d, GI, (s) => s.replace('using Kturker.UnityBase.Features.Sample.Installer;', '')), /'using Kturker\.UnityBase\.Features\.Sample\.Installer;' .*not found/],
+    ['the Sample using line', (d) => edit(d, GI, (s) => s.replace('using Cmpose.GameTemplate.Features.Sample.Installer;', '')), /'using Cmpose\.GameTemplate\.Features\.Sample\.Installer;' .*not found/],
     ['the App asmdef', (d) => fs.remove(path.join(d, APP_ASMDEF)), /the asmdef owning .*not found/],
-    ['the asmdef reference', (d) => edit(d, APP_ASMDEF, (s) => s.replace('"Kturker.UnityBase.Features.Sample.Installer"', '"Other.Installer"')), /the Kturker\.UnityBase\.Features\.Sample\.Installer reference .*not found/]
+    ['the asmdef reference', (d) => edit(d, APP_ASMDEF, (s) => s.replace('"Cmpose.GameTemplate.Features.Sample.Installer"', '"Other.Installer"')), /the Cmpose\.GameTemplate\.Features\.Sample\.Installer reference .*not found/]
 ];
 const GI = 'Assets/_Project/App/Game/GameInstaller.cs';
-const APP_ASMDEF = 'Assets/_Project/App/Kturker.UnityBase.App.asmdef';
+const APP_ASMDEF = 'Assets/_Project/App/Cmpose.GameTemplate.App.asmdef';
 const edit = async (d, rel, fn) => fs.writeFile(path.join(d, rel), fn(await read(d, rel)));
 
 for (const [what, remove, message] of ANCHORS) {
@@ -120,7 +120,7 @@ test('the manifest and the App asmdef keep their own format', async (t) => {
     const a = await read(d, APP_ASMDEF);
     assert.match(a, /^\{\n\t"name"/);
     assert.ok(a.endsWith('}'));
-    assert.ok(JSON.parse(a).references.includes('Kturker.UnityBase.Features.Shop.Installer'));
+    assert.ok(JSON.parse(a).references.includes('Cmpose.GameTemplate.Features.Shop.Installer'));
 });
 
 test('a one-line, a blank-first-line and a leading-newline manifest keep their shape', async (t) => {

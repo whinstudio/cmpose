@@ -23,14 +23,14 @@ async function writeMiniProject(dir) {
     await f(`${S}.meta`, meta(IDS.sample, true));
     await f(`${S}/Presentation.meta`, meta(IDS.presentation, true));
     await f(`${S}/Presentation/SampleView.cs`,
-        'namespace Kturker.UnityBase.Features.Sample.Presentation\n{\n    public sealed class SampleView : UnityEngine.MonoBehaviour { }\n}\n');
+        'namespace Cmpose.GameTemplate.Features.Sample.Presentation\n{\n    public sealed class SampleView : UnityEngine.MonoBehaviour { }\n}\n');
     await f(`${S}/Presentation/SampleView.cs.meta`, meta(IDS.view));
-    await f(`${S}/Presentation/Kturker.UnityBase.Features.Sample.Presentation.asmdef`, JSON.stringify({
-        name: 'Kturker.UnityBase.Features.Sample.Presentation',
-        rootNamespace: 'Kturker.UnityBase.Features.Sample.Presentation',
-        references: ['Kturker.UnityBase.Features.Sample.Domain', `GUID:${IDS.domainAsmdef}`]
+    await f(`${S}/Presentation/Cmpose.GameTemplate.Features.Sample.Presentation.asmdef`, JSON.stringify({
+        name: 'Cmpose.GameTemplate.Features.Sample.Presentation',
+        rootNamespace: 'Cmpose.GameTemplate.Features.Sample.Presentation',
+        references: ['Cmpose.GameTemplate.Features.Sample.Domain', `GUID:${IDS.domainAsmdef}`]
     }, null, 4) + '\n');
-    await f(`${S}/Presentation/Kturker.UnityBase.Features.Sample.Presentation.asmdef.meta`, meta(IDS.presAsmdef));
+    await f(`${S}/Presentation/Cmpose.GameTemplate.Features.Sample.Presentation.asmdef.meta`, meta(IDS.presAsmdef));
     await f(`${S}/Presentation/SampleScreen.prefab`, [
         '%YAML 1.1', '--- !u!1 &100', 'GameObject:', '  m_Name: SampleScreen', '--- !u!114 &200', 'MonoBehaviour:',
         `  m_Script: {fileID: 11500000, guid: ${IDS.view}, type: 3}`,
@@ -38,20 +38,20 @@ async function writeMiniProject(dir) {
     ].join('\n'));
     await f(`${S}/Presentation/SampleScreen.prefab.meta`, meta(IDS.prefab));
     await f(`${S}/Domain.meta`, meta(IDS.domain, true));
-    await f(`${S}/Domain/Kturker.UnityBase.Features.Sample.Domain.asmdef`, JSON.stringify({
-        name: 'Kturker.UnityBase.Features.Sample.Domain', rootNamespace: 'Kturker.UnityBase.Features.Sample.Domain'
+    await f(`${S}/Domain/Cmpose.GameTemplate.Features.Sample.Domain.asmdef`, JSON.stringify({
+        name: 'Cmpose.GameTemplate.Features.Sample.Domain', rootNamespace: 'Cmpose.GameTemplate.Features.Sample.Domain'
     }, null, 4) + '\n');
-    await f(`${S}/Domain/Kturker.UnityBase.Features.Sample.Domain.asmdef.meta`, meta(IDS.domainAsmdef));
+    await f(`${S}/Domain/Cmpose.GameTemplate.Features.Sample.Domain.asmdef.meta`, meta(IDS.domainAsmdef));
     await f(`${S}/Installer.meta`, meta(IDS.installer, true));
     await f(`${S}/Installer/SampleInstaller.cs`,
-        'namespace Kturker.UnityBase.Features.Sample.Installer\n{\n    public sealed class SampleInstaller { }\n}\n');
+        'namespace Cmpose.GameTemplate.Features.Sample.Installer\n{\n    public sealed class SampleInstaller { }\n}\n');
     await f(`${S}/Installer/SampleInstaller.cs.meta`, meta(IDS.installerCs));
-    await f(`${S}/Installer/Kturker.UnityBase.Features.Sample.Installer.asmdef`, JSON.stringify({
-        name: 'Kturker.UnityBase.Features.Sample.Installer',
-        rootNamespace: 'Kturker.UnityBase.Features.Sample.Installer',
-        references: ['Kturker.UnityBase.Features.Sample.Presentation']
+    await f(`${S}/Installer/Cmpose.GameTemplate.Features.Sample.Installer.asmdef`, JSON.stringify({
+        name: 'Cmpose.GameTemplate.Features.Sample.Installer',
+        rootNamespace: 'Cmpose.GameTemplate.Features.Sample.Installer',
+        references: ['Cmpose.GameTemplate.Features.Sample.Presentation']
     }, null, 4) + '\n');
-    await f(`${S}/Installer/Kturker.UnityBase.Features.Sample.Installer.asmdef.meta`, meta(IDS.installerAsmdef));
+    await f(`${S}/Installer/Cmpose.GameTemplate.Features.Sample.Installer.asmdef.meta`, meta(IDS.installerAsmdef));
     await f('Assets/_Project/Scenes.meta', meta(IDS.scenes, true));
     await f('Assets/_Project/Scenes/Menu.unity', [
         '%YAML 1.1', '--- !u!1001 &1', 'PrefabInstance:',

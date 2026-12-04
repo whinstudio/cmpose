@@ -79,7 +79,7 @@ test('blank with a module and no flags: the module stays, every flag part goes, 
     assert.equal(await exists(dir, `${P}/Features/Shop/Ads`), false);
     assert.equal(await exists(dir, `${P}/Core/Ads`), false);
     assert.equal(await exists(dir, `${P}/Features/Showcase`), false);
-    assert.deepEqual(await grepTree(dir, 'Kturker.UnityBase'), []);
+    assert.deepEqual(await grepTree(dir, 'Cmpose.GameTemplate'), []);
     for (const gone of ['.git', '.template-ref', '.template-commit', 'LICENSE', 'Library', 'Temp', 'Logs', 'UserSettings',
         '.cmpose/package-guids.txt', '.cmpose/flags.json', '.github']) {
         assert.equal(await exists(dir, gone), false, gone);
@@ -128,13 +128,13 @@ async function seedCloudSave(t) {
     const flagsFile = path.join(dir, '.cmpose/flags.json');
     const manifest = await fs.readJson(flagsFile);
     manifest.flags.cloudSave = {
-        define: 'CMPOSE_CLOUDSAVE', paths: [`${P}/Core/CloudSave`], asmdefs: ['Kturker.UnityBase.Core.CloudSave'], packages: [],
+        define: 'CMPOSE_CLOUDSAVE', paths: [`${P}/Core/CloudSave`], asmdefs: ['Cmpose.GameTemplate.Core.CloudSave'], packages: [],
         requires: ['saveSystem', 'leaderboards'], internal: true
     };
     await fs.writeJson(flagsFile, manifest, { spaces: 2 });
-    await fs.outputFile(path.join(dir, `${P}/Core/CloudSave/Kturker.UnityBase.Core.CloudSave.asmdef`),
-        JSON.stringify({ name: 'Kturker.UnityBase.Core.CloudSave', rootNamespace: 'Kturker.UnityBase.Core.CloudSave' }));
-    await fs.outputFile(path.join(dir, `${P}/Core/CloudSave/Kturker.UnityBase.Core.CloudSave.asmdef.meta`), 'fileFormatVersion: 2\nguid: 5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c\n');
+    await fs.outputFile(path.join(dir, `${P}/Core/CloudSave/Cmpose.GameTemplate.Core.CloudSave.asmdef`),
+        JSON.stringify({ name: 'Cmpose.GameTemplate.Core.CloudSave', rootNamespace: 'Cmpose.GameTemplate.Core.CloudSave' }));
+    await fs.outputFile(path.join(dir, `${P}/Core/CloudSave/Cmpose.GameTemplate.Core.CloudSave.asmdef.meta`), 'fileFormatVersion: 2\nguid: 5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c\n');
     await fs.outputFile(path.join(dir, `${P}/Core/CloudSave.meta`), 'fileFormatVersion: 2\nguid: 5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d\nfolderAsset: yes\n');
     const settingsFile = path.join(dir, 'ProjectSettings/ProjectSettings.asset');
     await fs.writeFile(settingsFile, (await fs.readFile(settingsFile, 'utf8')).replace(/CMPOSE_SHOWCASE/g, 'CMPOSE_SHOWCASE;CMPOSE_CLOUDSAVE'));
@@ -228,7 +228,7 @@ test('describeGame states the engine, the pin, the defaults and the contract', (
         themes: { default: null, families: [] },
         appNameRules: {
             pattern: "^[\\p{L}\\p{M}\\p{N} ._'-]+$", flags: 'u', maxLength: 30,
-            mustNotStartWith: "-'\"#&*!|>%@`?:,[]{}".split(''), mustNotContain: ['UnityBase', 'com.kturker'], trimmed: true
+            mustNotStartWith: "-'\"#&*!|>%@`?:,[]{}".split(''), mustNotContain: ['UnityBase', 'io.cmpose'], trimmed: true
         },
         contract: gameContractFacts()
     });
@@ -296,7 +296,7 @@ test('no theme asked: the template default (clean) is applied, its three assets 
     const before = await themeAssets(dir);
     const result = await generateGame(value({ templateType: 'showcase' }), { projectDir: dir, template: TEMPLATE, coreVersion: '0.2.0', now: NOW });
     // Only the identity step's namespace rename touches them
-    assert.deepEqual(await themeAssets(dir), before.map((text) => text.replaceAll('Kturker.UnityBase', 'Acme.SkyHopper')));
+    assert.deepEqual(await themeAssets(dir), before.map((text) => text.replaceAll('Cmpose.GameTemplate', 'Acme.SkyHopper')));
     assert.deepEqual(result.theme, { family: 'clean', fontPair: 'outfit-inter' });
     assert.deepEqual((await readRecord(dir)).theme, { family: 'clean', fontPair: 'outfit-inter' });
     // themes.json stays in the project (the generator applied it; the template documents it)

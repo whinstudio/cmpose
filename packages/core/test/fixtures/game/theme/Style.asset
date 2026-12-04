@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 83edc961561242848ac4b6707b78488e, type: 3}
   m_Name: Style
-  m_EditorClassIdentifier: Kturker.UnityBase.Core.Presentation::Kturker.UnityBase.Core.Presentation.ThemeStyle
+  m_EditorClassIdentifier: Cmpose.GameTemplate.Core.Presentation::Cmpose.GameTemplate.Core.Presentation.ThemeStyle
   familyId: clean
   displayFont: {fileID: 11400000, guid: cdc57af4120f84337bed141d1fd1d329, type: 2}
   bodyFont: {fileID: 11400000, guid: 73086bebd8b5e43d6b4d8f0cbf7fc2bc, type: 2}

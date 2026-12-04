@@ -6,7 +6,7 @@ const fs = require('fs-extra');
 
 const { movePackageStructure } = require('../src/fileService');
 
-const OLD_PACKAGE = 'com.kturker.multiplatform';
+const OLD_PACKAGE = 'io.cmpose.apptemplate';
 const NEW_PACKAGE = 'dev.cmpose.app';
 
 async function withTempDir(fn) {
@@ -58,12 +58,12 @@ test('movePackageStructure moves every source set of every module to the new pac
             for (const entry of await fs.readdir(current, { withFileTypes: true })) {
                 const p = path.join(current, entry.name);
                 if (!entry.isDirectory()) continue;
-                if (p.endsWith(path.join('com', 'kturker'))) leftovers.push(path.relative(dir, p));
+                if (p.endsWith(path.join('io', 'cmpose'))) leftovers.push(path.relative(dir, p));
                 await walk(p);
             }
         }
         await walk(dir);
-        assert.deepEqual(leftovers, [], 'no com/kturker directory may remain');
+        assert.deepEqual(leftovers, [], 'no io/cmpose directory may remain');
     });
 });
 

@@ -37,13 +37,13 @@ test('cloneWithNewGuids copies a feature under a new name with fresh, consistent
         assert.notEqual(map.get(IDS[k]), IDS[k], k);
     }
     const shop = (rel) => fs.readFileSync(path.join(feat, 'Shop', rel), 'utf8');
-    assert.match(shop('Presentation/ShopView.cs'), /namespace Kturker\.UnityBase\.Features\.Shop\.Presentation/);
+    assert.match(shop('Presentation/ShopView.cs'), /namespace Cmpose\.GameTemplate\.Features\.Shop\.Presentation/);
     assert.match(shop('Presentation/ShopView.cs'), /class ShopView/);
     assert.equal(readMetaGuid(shop('Presentation/ShopView.cs.meta')), map.get(IDS.view));
     assert.ok(shop('Presentation/ShopScreen.prefab').includes(`guid: ${map.get(IDS.view)}, type: 3`));
     assert.ok(shop('Presentation/ShopScreen.prefab').includes('guid: 0000000000000000e000000000000000'));
-    const asm = JSON.parse(shop('Presentation/Kturker.UnityBase.Features.Shop.Presentation.asmdef'));
-    assert.deepEqual(asm.references, ['Kturker.UnityBase.Features.Shop.Domain', `GUID:${map.get(IDS.domainAsmdef)}`]);
+    const asm = JSON.parse(shop('Presentation/Cmpose.GameTemplate.Features.Shop.Presentation.asmdef'));
+    assert.deepEqual(asm.references, ['Cmpose.GameTemplate.Features.Shop.Domain', `GUID:${map.get(IDS.domainAsmdef)}`]);
     assert.equal(readMetaGuid(fs.readFileSync(path.join(feat, 'Shop.meta'), 'utf8')), map.get(IDS.sample));
     assert.equal(readMetaGuid(fs.readFileSync(path.join(feat, 'Sample/Presentation/SampleView.cs.meta'), 'utf8')), IDS.view,
         'the source is untouched');

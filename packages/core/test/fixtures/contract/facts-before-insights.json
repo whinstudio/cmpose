@@ -58,7 +58,7 @@
     "account",
     "sharing"
   ],
-  "reservedPackagePrefix": "com.kturker.multiplatform",
+  "reservedPackagePrefix": "io.cmpose.apptemplate",
   "messages": {
     "projectNameSpaces": "Project Name cannot contain spaces",
     "projectNameInvalid": "Project Name must contain only letters (a-z, A-Z)",

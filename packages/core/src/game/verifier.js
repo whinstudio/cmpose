@@ -5,7 +5,7 @@ const { checkGuidIntegrity, readGuidAllowlist } = require('./guidIntegrity');
 const { findResidue } = require('./residue');
 const { escapeRe } = require('./unityYaml');
 
-const IDENTITY_RULE = { name: 'old identity', tokens: ['Kturker.UnityBase', 'UnityBase', 'unitybase', 'com.kturker'] };
+const IDENTITY_RULE = { name: 'old identity', tokens: ['Cmpose.GameTemplate', 'UnityBase', 'unitybase', 'io.cmpose'] };
 const MARKER_RULE = { name: 'marker', tokens: ['// cmpose:', '// /cmpose:'], extensions: ['.cs'] };
 // Extension points stay as whole lines (// cmpose:features:start … // cmpose:features:end in the GameInstaller,
 // // cmpose:boot-steps:start … :end in the BootInstaller): users add their own lines between them. A name may be

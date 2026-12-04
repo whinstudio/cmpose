@@ -1,4 +1,4 @@
-package com.kturker.multiplatform.core.network
+package io.cmpose.apptemplate.core.network
 
 import kotlin.experimental.ExperimentalNativeApi
 import kotlin.native.Platform

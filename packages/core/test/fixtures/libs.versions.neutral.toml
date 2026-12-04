@@ -56,8 +56,8 @@ ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "k
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktorClientCore" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktorClientCore" }
 
-networkMonitor-debug = { module = "com.kturker:networkmonitor", version.ref = "networkMonitor" }
-networkMonitor-release = { module = "com.kturker:networkmonitor-noop", version.ref = "networkMonitor" }
+networkMonitor-debug = { module = "studio.whin:networkmonitor", version.ref = "networkMonitor" }
+networkMonitor-release = { module = "studio.whin:networkmonitor-noop", version.ref = "networkMonitor" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

@@ -1071,14 +1071,14 @@ const MONITOR_HELPER_FILES = [
 
 // Once the monitor is removed no residue may remain; if an anchor is missed, the request fails
 // instead of returning a project that does not compile. Because user input (package/project/app
-// name) can contain the tokens (e.g. package com.kturker.networkmonitor.app, project name
+// name) can contain the tokens (e.g. package studio.whin.networkmonitor.app, project name
 // MonitorLogging; appName - ProjectValidator.js: /^[\p{L}\p{M}\p{N} ._'-]+$/u, ≤30 characters
 // - allows dots/hyphens/underscores/mixed case, e.g. "libs.networkMonitor" or
 // "Tools -lsqlite3" is a valid appName), broad tokens are searched only in the files the block
 // edits; across the whole project only tokens input cannot produce are searched - each must carry
 // a character an appName cannot contain (':' '(' '{') or be longer than 30 characters. The file list
 // comes from listTextFiles in projectFiles.js (Node 16-compatible; no recursive readdir).
-const MONITOR_TREE_STRING_TOKENS = ['com.kturker:networkmonitor', 'com.kturker.networkmonitor.MonitorLogging'];
+const MONITOR_TREE_STRING_TOKENS = ['studio.whin:networkmonitor', 'studio.whin.networkmonitor.MonitorLogging'];
 // Catches the `implementation(libs.networkMonitor.debug)` and `${libs.versions.networkMonitor.get()}`
 // forms. An appName cannot produce it: a '(' or '{' must come right before it, and an appName cannot
 // contain those characters (only letters/digits/space/. _ ' -).
@@ -1470,7 +1470,7 @@ function residueTokenFound(content, token) {
     return typeof token === 'string' ? content.includes(token) : token.regex.test(content);
 }
 
-// The top-level packages under the template's own package (com.kturker.multiplatform.core/feature/di)
+// The top-level packages under the template's own package (io.cmpose.apptemplate.core/feature/di)
 const TEMPLATE_PACKAGE_SEGMENTS = ['core', 'feature', 'di'];
 
 // The custom module a file is in (feature/<name>/..., any module but the template's own: monetization,
@@ -1652,7 +1652,7 @@ async function processCoreFeatures(projectPath, config, packageName) {
             content = content.replace(/\s*install\(MonitorLogging\)(?:\s*\{[\s\S]*?\n\s*\})?\s*/g, '');
 
             // Remove import
-            content = content.replace(/import com.kturker.networkmonitor.MonitorLogging/g, '');
+            content = content.replace(/import studio.whin.networkmonitor.MonitorLogging/g, '');
 
             // Current template: the module keeps only the call + import, the monitor is in NetworkMonitor.kt
             const monitorLines = ['installNetworkMonitor()', `import ${packageName}.core.network.installNetworkMonitor`];

@@ -14,19 +14,14 @@ const { SERVER_DIR, INCLUDE_SERVER_BUILD, serverPackageOf } = require('./serverF
 // "Multiplatform" is valid) — then the rule is skipped (an appName can look like any token).
 const STALE_IDENTIFIER_RULES = [
     {
-        label: 'com.kturker.multiplatform',
+        label: 'io.cmpose.apptemplate',
         // Lookbehind excludes ".", so a valid package + module combination that merely spells the
-        // old identifier out as a LATER substring (e.g. package "x.com.kturker" + module
-        // "multiplatform" -> "x.com.kturker.multiplatform.presentation") is not a match: real leaks
+        // old identifier out as a LATER substring (e.g. package "x.io.cmpose" + module
+        // "apptemplate" -> "x.io.cmpose.apptemplate.presentation") is not a match: real leaks
         // are always preceded by a word boundary (import/package keyword, quote, newline, etc.),
         // never by another identifier segment.
-        regex: /(?<![A-Za-z0-9_.])com\.kturker\.multiplatform(?![A-Za-z0-9_])/,
-        skip: (input) => [input.packageName, input.appName].some((value) => value.includes('com.kturker.multiplatform'))
-    },
-    {
-        label: 'com.kturker.composemultiplatform',
-        regex: /(?<![A-Za-z0-9_.])com\.kturker\.composemultiplatform(?![A-Za-z0-9_])/,
-        skip: (input) => [input.packageName, input.appName].some((value) => value.includes('com.kturker.composemultiplatform'))
+        regex: /(?<![A-Za-z0-9_.])io\.cmpose\.apptemplate(?![A-Za-z0-9_])/,
+        skip: (input) => [input.packageName, input.appName].some((value) => value.includes('io.cmpose.apptemplate'))
     },
     {
         label: 'rootProject.name = "Multiplatform"',
@@ -66,17 +61,17 @@ const STALE_IDENTIFIER_RULES = [
         skip: (input) => input.projectName.toLowerCase() === 'multiplatform'
     }
 ];
-const OLD_PACKAGE_DIR = 'com/kturker/multiplatform';
-// ProjectValidator reserves only the PREFIX (packages starting with com.kturker.multiplatform),
-// not a deeper segment - "dev.com.kturker.multiplatform" or
-// "app.com.kturker.multiplatform.core" are valid user packages, and their sources land under
-// .../kotlin/dev/com/kturker/multiplatform/... Without a root anchor (kotlin/ or java/ RIGHT
+const OLD_PACKAGE_DIR = 'io/cmpose/apptemplate';
+// ProjectValidator reserves only the PREFIX (packages starting with io.cmpose.apptemplate),
+// not a deeper segment - "dev.io.cmpose.apptemplate" or
+// "app.io.cmpose.apptemplate.core" are valid user packages, and their sources land under
+// .../kotlin/dev/io/cmpose/apptemplate/... Without a root anchor (kotlin/ or java/ RIGHT
 // under the source set) this valid input would be rejected; anchoring to the root still catches
 // a real leftover (the old template's own root package directory).
 // The anchor counts only when "kotlin/" or "java/" is the source set's ROOT (src/<sourceSet>/kotlin
 // or .../java) - if the user's package has a SEGMENT named "kotlin" (e.g. packageName
-// "dev.kotlin.com.kturker.multiplatform" -> .../kotlin/dev/kotlin/com/kturker/
-// multiplatform/...) that is not a source root and must not match.
+// "dev.kotlin.io.cmpose.apptemplate" -> .../kotlin/dev/kotlin/io/cmpose/
+// apptemplate/...) that is not a source root and must not match.
 const OLD_PACKAGE_DIR_REGEX = new RegExp(`(?:^|/)src/[^/]+/(?:kotlin|java)/${OLD_PACKAGE_DIR}/`);
 const MODULE_LAYERS = ['contract', 'data', 'domain', 'presentation'];
 

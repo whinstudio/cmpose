@@ -51,8 +51,8 @@ ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktorCli
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktorClientCore" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktorClientCore" }
 
-networkMonitor-debug = { module = "com.kturker:networkmonitor", version.ref = "networkMonitor" }
-networkMonitor-release = { module = "com.kturker:networkmonitor-noop", version.ref = "networkMonitor" }
+networkMonitor-debug = { module = "studio.whin:networkmonitor", version.ref = "networkMonitor" }
+networkMonitor-release = { module = "studio.whin:networkmonitor-noop", version.ref = "networkMonitor" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
@@ -66,11 +66,11 @@ androidLint = { id = "com.android.lint", version.ref = "agp" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 
-kmp-library-plugin = { id = "com.kturker.multiplatform.kmp.library", version = "unspecified" }
-compose-multiplatform-plugin = { id = "com.kturker.multiplatform.compose.multiplatform", version = "unspecified" }
-multiplatform-application-plugin = { id = "com.kturker.multiplatform.multiplatformApplication", version = "unspecified" }
-feature-contract-plugin = { id = "com.kturker.multiplatform.feature.contract", version = "unspecified" }
-feature-data-plugin = { id = "com.kturker.multiplatform.feature.data", version = "unspecified" }
-feature-domain-plugin = { id = "com.kturker.multiplatform.feature.domain", version = "unspecified" }
-feature-presentation-plugin = { id = "com.kturker.multiplatform.feature.presentation", version = "unspecified" }
+kmp-library-plugin = { id = "io.cmpose.apptemplate.kmp.library", version = "unspecified" }
+compose-multiplatform-plugin = { id = "io.cmpose.apptemplate.compose.multiplatform", version = "unspecified" }
+multiplatform-application-plugin = { id = "io.cmpose.apptemplate.multiplatformApplication", version = "unspecified" }
+feature-contract-plugin = { id = "io.cmpose.apptemplate.feature.contract", version = "unspecified" }
+feature-data-plugin = { id = "io.cmpose.apptemplate.feature.data", version = "unspecified" }
+feature-domain-plugin = { id = "io.cmpose.apptemplate.feature.domain", version = "unspecified" }
+feature-presentation-plugin = { id = "io.cmpose.apptemplate.feature.presentation", version = "unspecified" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

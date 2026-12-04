@@ -13,7 +13,7 @@ dependencies {
 // The cmpose generator deletes this whole block (first comment line through the closing brace).
 configurations.matching { it.isCanBeResolved && (it.name.startsWith("release") || it.name.contains("Release")) }.configureEach {
     resolutionStrategy.dependencySubstitution {
-        substitute(module("com.kturker:networkmonitor"))
-            .using(module("com.kturker:networkmonitor-noop:${libs.versions.networkMonitor.get()}"))
+        substitute(module("studio.whin:networkmonitor"))
+            .using(module("studio.whin:networkmonitor-noop:${libs.versions.networkMonitor.get()}"))
     }
 }

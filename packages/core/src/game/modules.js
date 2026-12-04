@@ -11,7 +11,7 @@ const FEATURES = 'Assets/_Project/Features';
 const SAMPLE_DIR = `${FEATURES}/Sample`;
 const GAME_DIR = 'Assets/_Project/App/Game';
 const GAME_INSTALLER = `${GAME_DIR}/GameInstaller.cs`;
-const SAMPLE_ASSEMBLY = 'Kturker.UnityBase.Features.Sample.';
+const SAMPLE_ASSEMBLY = 'Cmpose.GameTemplate.Features.Sample.';
 const SAMPLE_INSTALLER_ASSEMBLY = `${SAMPLE_ASSEMBLY}Installer`;
 const SAMPLE_USING = `using ${SAMPLE_INSTALLER_ASSEMBLY};`;
 const FEATURES_START = '// cmpose:features:start';
@@ -90,7 +90,7 @@ function addFlagTwins(manifest, names) {
             }
             if (Array.isArray(flag.asmdefs)) {
                 const twins = flag.asmdefs.filter((x) => x.startsWith(SAMPLE_ASSEMBLY))
-                    .map((x) => `Kturker.UnityBase.Features.${p}.${x.slice(SAMPLE_ASSEMBLY.length)}`);
+                    .map((x) => `Cmpose.GameTemplate.Features.${p}.${x.slice(SAMPLE_ASSEMBLY.length)}`);
                 flag.asmdefs.push(...twins.filter((t) => !flag.asmdefs.includes(t)));
             }
         }
@@ -138,13 +138,13 @@ async function cloneModules(projectDir, features, { seed }) {
 
     // Installer lines go before the end marker (in order), using lines right after the Sample one
     const installs = names.map((n) => `${indent}if (registerViews) new ${pascal(n)}Installer(registerViews).Install(builder);`);
-    const usings = names.map((n) => `using Kturker.UnityBase.Features.${pascal(n)}.Installer;`);
+    const usings = names.map((n) => `using Cmpose.GameTemplate.Features.${pascal(n)}.Installer;`);
     const next = [...lines];
     next.splice(end, 0, ...installs);
     next.splice(usingAt + 1, 0, ...usings);
     await fs.writeFile(anchors.installerFile, next.join(eol));
 
-    asmdef.references.splice(refAt + 1, 0, ...names.map((n) => `Kturker.UnityBase.Features.${pascal(n)}.Installer`));
+    asmdef.references.splice(refAt + 1, 0, ...names.map((n) => `Cmpose.GameTemplate.Features.${pascal(n)}.Installer`));
     await fs.writeFile(path.join(projectDir, anchors.asmdefRel), sameFormatJson(asmdefText, asmdef));
     return created;
 }

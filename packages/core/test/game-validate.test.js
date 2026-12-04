@@ -43,17 +43,17 @@ test('showcase rejects flags and features', () => {
     bad({ ...base, features: ['shop'] }, 'features');
 });
 test('reserved and colliding project names', () => {
-    for (const projectName of ['UnityBase', 'Kturker', 'class', '1Game', 'Sky Hopper', 'A'.repeat(31)]) bad({ ...base, projectName }, 'projectName');
+    for (const projectName of ['UnityBase', 'Cmpose', 'class', '1Game', 'Sky Hopper', 'A'.repeat(31)]) bad({ ...base, projectName }, 'projectName');
     for (const projectName of ['Sample', 'Shell', 'Showcase', 'App', 'Core', 'Unity']) ok({ ...base, projectName });
 });
 test('company name: derived, overridable, validated', () => {
     assert.strictEqual(ok({ ...base, packageName: 'io.my2company.game' }).companyName, 'My2company');
     assert.strictEqual(ok({ ...base, companyName: 'Studio' }).companyName, 'Studio');
-    bad({ ...base, companyName: 'Kturker' }, 'companyName');
+    bad({ ...base, companyName: 'Cmpose' }, 'companyName');
     bad({ ...base, companyName: 'my studio' }, 'companyName');
 });
 test('package name rules', () => {
-    for (const packageName of ['com.acme', 'Com.acme.game', 'com.kturker.game', 'com.in.game', 'com.acme.' + 'a'.repeat(45)]) bad({ ...base, packageName }, 'packageName');
+    for (const packageName of ['com.acme', 'Com.acme.game', 'io.cmpose.game', 'com.in.game', 'com.acme.' + 'a'.repeat(45)]) bad({ ...base, packageName }, 'packageName');
 });
 test('features: count, names, duplicates, reserved', () => {
     const b = { ...base, templateType: 'blank' };
@@ -183,13 +183,13 @@ test('game names containing the template identity are refused', () => {
         refused({ ...b, features: [`my${id.toLowerCase()}`] }, `features entry "my${id.toLowerCase()}"`, 'UnityBase');
     }
     refused({ ...base, packageName: 'com.acme.unitybase' }, 'packageName', 'UnityBase');
-    refused({ ...base, packageName: 'org.com.kturker.x' }, 'packageName', 'com.kturker');
+    refused({ ...base, packageName: 'org.io.cmpose.x' }, 'packageName', 'io.cmpose');
     // Mixed-case variants are built from the lowercase identity, so they never appear as literals
-    const pkgId = 'com.kturker';
+    const pkgId = 'io.cmpose';
     const upcaseAt = (s, ...at) => [...s].map((c, i) => (at.includes(i) ? c.toUpperCase() : c)).join('');
-    refused({ ...base, packageName: `${pkgId}x.game` }, 'packageName', 'com.kturker');
-    refused({ ...base, appName: `${upcaseAt(pkgId, 0, 4, 5)}.x` }, 'appName', 'com.kturker');
-    bad({ ...base, packageName: 'com.kturker.x' }, 'packageName');
+    refused({ ...base, packageName: `${pkgId}x.game` }, 'packageName', 'io.cmpose');
+    refused({ ...base, appName: `${upcaseAt(pkgId, 0, 4, 5)}.x` }, 'appName', 'io.cmpose');
+    bad({ ...base, packageName: 'io.cmpose.x' }, 'packageName');
     bad({ ...base, packageName: `${upcaseAt(pkgId, 4, 5)}.x` }, 'packageName');
 });
 test('game appName starting with a YAML indicator is refused', () => {
@@ -224,13 +224,13 @@ test('each failure names the field to fix and its code', () => {
         [null, ['input', 'invalid_type']],
         [{ ...base, projectName: undefined }, ['projectName', 'required']],
         [{ ...base, projectName: 'class' }, ['projectName', 'keyword']],
-        [{ ...base, projectName: 'Kturker' }, ['projectName', 'reserved']],
+        [{ ...base, projectName: 'Cmpose' }, ['projectName', 'reserved']],
         [{ ...base, projectName: 'MyUnityBase' }, ['projectName', 'reserved']],
         [{ ...base, appName: '#Hop' }, ['appName', 'invalid_format']],
         [{ ...base, appName: undefined }, ['appName', 'required']],
         [{ ...base, packageName: 'com.acme' }, ['packageName', 'invalid_format']],
         [{ ...base, packageName: 'com.in.game' }, ['packageName', 'keyword']],
-        [{ ...base, packageName: 'com.kturker.game' }, ['packageName', 'reserved']],
+        [{ ...base, packageName: 'io.cmpose.game' }, ['packageName', 'reserved']],
         [{ ...base, packageName: `com.${'a'.repeat(31)}.game` }, ['packageName', 'invalid_format']],
         [{ ...base, companyName: 'my studio' }, ['companyName', 'invalid_format']],
         [{ ...base, templateType: 'empty' }, ['templateType', 'invalid_value']],

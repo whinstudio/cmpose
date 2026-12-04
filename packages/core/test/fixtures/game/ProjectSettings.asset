@@ -6,7 +6,7 @@ PlayerSettings:
   serializedVersion: 28
   productGUID: 0123456789abcdef0123456789abcdef
   defaultScreenOrientation: 4
-  companyName: Kturker
+  companyName: Cmpose
   productName: UnityBase
   bundleVersion: 1.0.0
   overrideDefaultApplicationIdentifier: 0
@@ -15,8 +15,8 @@ PlayerSettings:
   AndroidTargetSdkVersion: 0
   iOSTargetOSVersionString: 15.0
   applicationIdentifier:
-    Android: com.kturker.unitybase
-    iPhone: com.kturker.unitybase
+    Android: io.cmpose.gametemplate
+    iPhone: io.cmpose.gametemplate
   iOSURLSchemes: []
   scriptingDefineSymbols:
     Android: CMPOSE_ADS;CMPOSE_PURCHASES

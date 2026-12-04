@@ -181,14 +181,14 @@ test('stripBackendPins leaves a file without backend pins as it is (originHash k
 
 test('BACKEND_ONLY_IMPORTS matches the backend modules\' imports only', () => {
     const matches = (line) => BACKEND_ONLY_IMPORTS.some((re) => re.test(line));
-    assert.ok(matches('import com.kturker.multiplatform.core.auth.CurrentActivity'));
-    assert.ok(matches('import com.kturker.multiplatform.core.auth.di.AuthModule'));
+    assert.ok(matches('import io.cmpose.apptemplate.core.auth.CurrentActivity'));
+    assert.ok(matches('import io.cmpose.apptemplate.core.auth.di.AuthModule'));
     assert.ok(matches('import dev.cmpose.app.feature.account.presentation.di.AccountModule'));
-    assert.ok(matches('import com.kturker.multiplatform.feature.sharing.presentation.di.SharingModule'));
-    assert.ok(!matches('import com.kturker.multiplatform.core.network.di.NetworkModule'));
-    assert.ok(!matches('import com.kturker.multiplatform.feature.accounting.Ledger'));
-    assert.ok(!matches('import com.kturker.multiplatform.core.authz.Policy'));
-    assert.ok(!matches('    import com.kturker.multiplatform.core.auth.X'));
+    assert.ok(matches('import io.cmpose.apptemplate.feature.sharing.presentation.di.SharingModule'));
+    assert.ok(!matches('import io.cmpose.apptemplate.core.network.di.NetworkModule'));
+    assert.ok(!matches('import io.cmpose.apptemplate.feature.accounting.Ledger'));
+    assert.ok(!matches('import io.cmpose.apptemplate.core.authz.Policy'));
+    assert.ok(!matches('    import io.cmpose.apptemplate.core.auth.X'));
 });
 
 test('BACKEND_PATHS are template-relative, unique, and never a shared module root', () => {
@@ -205,7 +205,7 @@ test('BACKEND_PATHS are template-relative, unique, and never a shared module roo
 
 // --- applyBackendOption on a small project tree ---
 
-const PKG = 'com/kturker/multiplatform';
+const PKG = 'io/cmpose/apptemplate';
 const PRIVACY = 'iosApp/iosApp/PrivacyInfo.xcprivacy';
 const PRIVACY_TEXT = '<dict>\n    <!-- cmpose:backend -->\n    <key>x</key>\n    <!-- /cmpose:backend -->\n</dict>\n';
 
@@ -264,8 +264,8 @@ test('applyBackendOption(false) strips the backend from the tree', async (t) => 
     const main = text(dir, `shared/src/commonMain/kotlin/${PKG}/MainScreen.kt`);
     assert.ok(!/cmpose:backend|core\.auth|feature\.account|feature\.sharing|rememberSessionStart|CurrentActivity/.test(main));
     assert.ok(main.includes('    val start: NavigationCommand.Destination = OnboardingDestination\n'));
-    assert.ok(main.includes('import com.kturker.multiplatform.core.navigation.NavigationCommand\n'));
-    assert.ok(main.includes('import com.kturker.multiplatform.feature.onboarding.contract.OnboardingDestination\n'));
+    assert.ok(main.includes('import io.cmpose.apptemplate.core.navigation.NavigationCommand\n'));
+    assert.ok(main.includes('import io.cmpose.apptemplate.feature.onboarding.contract.OnboardingDestination\n'));
 
     const swift = text(dir, 'iosApp/iosApp/iOSApp.swift');
     assert.ok(!/cmpose:backend|Firebase|GIDSignIn/.test(swift));
@@ -304,7 +304,7 @@ test('applyBackendOption(true) keeps the backend and drops only the markers', as
     }
     const main = text(dir, `shared/src/commonMain/kotlin/${PKG}/MainScreen.kt`);
     assert.ok(!main.includes('cmpose:backend'));
-    assert.ok(main.includes('import com.kturker.multiplatform.core.auth.CurrentActivity\n'));
+    assert.ok(main.includes('import io.cmpose.apptemplate.core.auth.CurrentActivity\n'));
     assert.ok(main.includes('    val start: NavigationCommand.Destination = rememberSessionStart(OnboardingDestination, navigationManager) ?: return\n'));
     assert.ok(main.includes('    CurrentActivity.touch()\n'));
 
@@ -347,10 +347,10 @@ test('applyBackendOption(false) on a tree without the backend changes nothing', 
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'cmpose-backend-'));
     t.after(() => fs.remove(dir));
     await fs.outputFile(path.join(dir, 'iosApp/iosApp.xcodeproj/project.pbxproj'), PBXPROJ_WITHOUT_BACKEND);
-    await fs.outputFile(path.join(dir, 'shared/Main.kt'), 'import com.kturker.multiplatform.core.network.X\n');
+    await fs.outputFile(path.join(dir, 'shared/Main.kt'), 'import io.cmpose.apptemplate.core.network.X\n');
     await applyBackendOption(dir, false);
     assert.equal(text(dir, 'iosApp/iosApp.xcodeproj/project.pbxproj'), PBXPROJ_WITHOUT_BACKEND);
-    assert.equal(text(dir, 'shared/Main.kt'), 'import com.kturker.multiplatform.core.network.X\n');
+    assert.equal(text(dir, 'shared/Main.kt'), 'import io.cmpose.apptemplate.core.network.X\n');
 });
 
 // --- The shared Firebase setup (cmpose:firebase): kept when backend or insights is on ---
