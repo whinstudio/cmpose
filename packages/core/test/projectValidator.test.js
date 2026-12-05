@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 
 const ProjectValidator = require('../src/ProjectValidator');
 
-const RESERVED = 'com.kturker.multiplatform';
+const RESERVED = 'io.cmpose.apptemplate';
 
 // --- Package name -----------------------------------------------------------
 
@@ -47,11 +47,11 @@ test('validatePackageName has no reserved package unless configured', () => {
 test('validatePackageName rejects the configured reserved package and packages under it', () => {
     ProjectValidator.configure({ reservedPackagePrefix: RESERVED });
     try {
-        assert.equal(ProjectValidator.validatePackageName('com.kturker.multiplatform'), false);
-        assert.equal(ProjectValidator.validatePackageName('com.kturker.multiplatform.x'), false);
+        assert.equal(ProjectValidator.validatePackageName('io.cmpose.apptemplate'), false);
+        assert.equal(ProjectValidator.validatePackageName('io.cmpose.apptemplate.x'), false);
         // Only segment-boundary matches are reserved
-        assert.equal(ProjectValidator.validatePackageName('com.kturker.multiplatformx'), true);
-        assert.equal(ProjectValidator.validatePackageName('com.kturker.other'), true);
+        assert.equal(ProjectValidator.validatePackageName('io.cmpose.apptemplatex'), true);
+        assert.equal(ProjectValidator.validatePackageName('io.cmpose.other'), true);
         assert.equal(ProjectValidator.validatePackageName('dev.cmpose.app'), true);
     } finally {
         ProjectValidator.configure({ reservedPackagePrefix: null });

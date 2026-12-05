@@ -42,7 +42,7 @@ PlayerSettings:
   serializedVersion: 28
   productGUID: 0123456789abcdef0123456789abcdef
   defaultScreenOrientation: 4
-  companyName: Kturker
+  companyName: Cmpose
   productName: UnityBase
   bundleVersion: 1.0.0
   overrideDefaultApplicationIdentifier: 0
@@ -51,8 +51,8 @@ PlayerSettings:
   AndroidTargetSdkVersion: 0
   iOSTargetOSVersionString: 15.0
   applicationIdentifier:
-    Android: com.kturker.unitybase
-    iPhone: com.kturker.unitybase
+    Android: io.cmpose.gametemplate
+    iPhone: io.cmpose.gametemplate
   iOSURLSchemes: []
   scriptingDefineSymbols:
     Android: CMPOSE_ADS;CMPOSE_SAMPLE;CMPOSE_SHOWCASE
@@ -82,20 +82,20 @@ const FLAGS = {
         ads: {
             define: 'CMPOSE_ADS',
             paths: ['Assets/_Project/Core/Ads', 'Assets/_Project/Features/Sample/Ads'],
-            asmdefs: ['Kturker.UnityBase.Core.Ads', 'Kturker.UnityBase.Features.Sample.Ads'],
+            asmdefs: ['Cmpose.GameTemplate.Core.Ads', 'Cmpose.GameTemplate.Features.Sample.Ads'],
             packages: ['com.google.ads.mobile']
         },
         sample: {
             define: 'CMPOSE_SAMPLE',
             paths: ['Assets/_Project/Features/Sample', 'Assets/_Project/App/Game'],
-            asmdefs: ['Kturker.UnityBase.Features.Sample.Installer', 'Kturker.UnityBase.Features.Sample.Ads'],
+            asmdefs: ['Cmpose.GameTemplate.Features.Sample.Installer', 'Cmpose.GameTemplate.Features.Sample.Ads'],
             packages: [],
             internal: true
         },
         showcase: {
             define: 'CMPOSE_SHOWCASE',
             paths: ['Assets/_Project/Features/Showcase'],
-            asmdefs: ['Kturker.UnityBase.Features.Showcase.Installer'],
+            asmdefs: ['Cmpose.GameTemplate.Features.Showcase.Installer'],
             packages: [],
             internal: true
         }
@@ -107,12 +107,12 @@ const FLAGS = {
     }
 };
 
-const GAME_INSTALLER = `using Kturker.UnityBase.Core.Presentation;
-using Kturker.UnityBase.Features.Sample.Installer;
+const GAME_INSTALLER = `using Cmpose.GameTemplate.Core.Presentation;
+using Cmpose.GameTemplate.Features.Sample.Installer;
 using VContainer;
 using VContainer.Unity;
 
-namespace Kturker.UnityBase.App.Game
+namespace Cmpose.GameTemplate.App.Game
 {
     // Game scene: the feature modules; the generator adds one line per cloned module inside the markers
     public sealed class GameInstaller : IInstaller
@@ -135,10 +135,10 @@ namespace Kturker.UnityBase.App.Game
 const SAMPLE_INSTALLER = `using VContainer;
 using VContainer.Unity;
 // cmpose:ads
-using Kturker.UnityBase.Features.Sample.Ads;
+using Cmpose.GameTemplate.Features.Sample.Ads;
 // /cmpose:ads
 
-namespace Kturker.UnityBase.Features.Sample.Installer
+namespace Cmpose.GameTemplate.Features.Sample.Installer
 {
     // registerViews=false lets tests supply fake views instead of searching the scene
     public sealed class SampleInstaller : IInstaller
@@ -158,7 +158,7 @@ namespace Kturker.UnityBase.Features.Sample.Installer
 }
 `;
 
-const ADS_CONFIG = `namespace Kturker.UnityBase.Core.Ads
+const ADS_CONFIG = `namespace Cmpose.GameTemplate.Core.Ads
 {
     // Ad unit IDs per platform. The generator writes the six ID lines; the template ships Google's test IDs.
     public static class AdsConfig
@@ -235,7 +235,7 @@ function fullFlags(flags) {
     const out = JSON.parse(JSON.stringify(flags));
     for (const [name, x] of Object.entries(EXTRA_FLAGS)) {
         out.flags[name] = {
-            define: x.define, paths: [`Assets/_Project/Core/${x.dir}`], asmdefs: [`Kturker.UnityBase.Core.${x.dir}`], packages: [],
+            define: x.define, paths: [`Assets/_Project/Core/${x.dir}`], asmdefs: [`Cmpose.GameTemplate.Core.${x.dir}`], packages: [],
             ...(x.requires ? { requires: x.requires } : {})
         };
     }
@@ -267,7 +267,7 @@ async function seedThemes(dir) {
     const guids = await fs.readJson(path.join(THEME_FIXTURES, 'guids.json'));
     for (const [rel, guid] of Object.entries(guids)) {
         const stub = rel.endsWith('.cs')
-            ? ns('Kturker.UnityBase.Core.Presentation', `    public sealed class ${path.posix.basename(rel, '.cs')} { }\n`)
+            ? ns('Cmpose.GameTemplate.Core.Presentation', `    public sealed class ${path.posix.basename(rel, '.cs')} { }\n`)
             : `%YAML 1.1\n--- !u!114 &11400000\nMonoBehaviour:\n  m_Name: ${path.posix.basename(rel, '.asset')}\n`;
         await assetFile(rel, guid, stub);
     }
@@ -298,10 +298,10 @@ async function seedGameTemplate(dir, { full = false, legacyCi = false, themes = 
     await folder(P, GUIDS.project);
 
     await folder(`${P}/App`, GUIDS.app);
-    await asset(`${P}/App/Kturker.UnityBase.App.asmdef`, GUIDS.appAsmdef, asmdef('Kturker.UnityBase.App', [
-        'Kturker.UnityBase.Core.Presentation',
-        'Kturker.UnityBase.Features.Sample.Installer',
-        'Kturker.UnityBase.Features.Showcase.Installer',
+    await asset(`${P}/App/Cmpose.GameTemplate.App.asmdef`, GUIDS.appAsmdef, asmdef('Cmpose.GameTemplate.App', [
+        'Cmpose.GameTemplate.Core.Presentation',
+        'Cmpose.GameTemplate.Features.Sample.Installer',
+        'Cmpose.GameTemplate.Features.Showcase.Installer',
         'VContainer'
     ]));
     await folder(`${P}/App/Game`, GUIDS.game);
@@ -310,16 +310,16 @@ async function seedGameTemplate(dir, { full = false, legacyCi = false, themes = 
     await folder(`${P}/Core`, GUIDS.core);
     await folder(`${P}/Core/Ads`, GUIDS.coreAds);
     await asset(`${P}/Core/Ads/AdsConfig.cs`, GUIDS.adsConfig, ADS_CONFIG);
-    await asset(`${P}/Core/Ads/Kturker.UnityBase.Core.Ads.asmdef`, GUIDS.coreAdsAsmdef, asmdef('Kturker.UnityBase.Core.Ads'));
+    await asset(`${P}/Core/Ads/Cmpose.GameTemplate.Core.Ads.asmdef`, GUIDS.coreAdsAsmdef, asmdef('Cmpose.GameTemplate.Core.Ads'));
 
     await folder(`${P}/Features`, GUIDS.features);
     await folder(S, GUIDS.sample);
     await folder(`${S}/Installer`, GUIDS.installer);
     await asset(`${S}/Installer/SampleInstaller.cs`, GUIDS.installerCs, SAMPLE_INSTALLER);
-    await asset(`${S}/Installer/Kturker.UnityBase.Features.Sample.Installer.asmdef`, GUIDS.installerAsmdef,
-        asmdef('Kturker.UnityBase.Features.Sample.Installer', ['Kturker.UnityBase.Features.Sample.Ads', 'VContainer']));
+    await asset(`${S}/Installer/Cmpose.GameTemplate.Features.Sample.Installer.asmdef`, GUIDS.installerAsmdef,
+        asmdef('Cmpose.GameTemplate.Features.Sample.Installer', ['Cmpose.GameTemplate.Features.Sample.Ads', 'VContainer']));
     await folder(`${S}/Ads`, GUIDS.ads);
-    await asset(`${S}/Ads/SampleAdsPresenter.cs`, GUIDS.adsPresenter, ns('Kturker.UnityBase.Features.Sample.Ads',
+    await asset(`${S}/Ads/SampleAdsPresenter.cs`, GUIDS.adsPresenter, ns('Cmpose.GameTemplate.Features.Sample.Ads',
         ['    public sealed class SampleAdsPresenter : Presenter<IBonusView>',
             '    {',
             '        public const string TitleKey = "sample.title";',
@@ -333,14 +333,14 @@ async function seedGameTemplate(dir, { full = false, legacyCi = false, themes = 
             '            if (count.HasValue) sample.ShowCompleted(count.Value);',
             '        }',
             '    }', ''].join('\n')));
-    await asset(`${S}/Ads/BonusView.cs`, GUIDS.bonusView, ns('Kturker.UnityBase.Features.Sample.Ads',
+    await asset(`${S}/Ads/BonusView.cs`, GUIDS.bonusView, ns('Cmpose.GameTemplate.Features.Sample.Ads',
         '    public sealed class BonusView : UnityEngine.MonoBehaviour { }\n'));
     await asset(`${S}/Ads/Bonus.prefab`, GUIDS.bonusPrefab, [
         '%YAML 1.1', '%TAG !u! tag:unity3d.com,2011:', '--- !u!1 &100', 'GameObject:', '  m_Name: Bonus',
         '--- !u!114 &200', 'MonoBehaviour:', `  m_Script: {fileID: 11500000, guid: ${GUIDS.bonusView}, type: 3}`, '  key: sample.back', ''
     ].join('\n'));
-    await asset(`${S}/Ads/Kturker.UnityBase.Features.Sample.Ads.asmdef`, GUIDS.adsAsmdef,
-        asmdef('Kturker.UnityBase.Features.Sample.Ads', ['Kturker.UnityBase.Core.Ads']));
+    await asset(`${S}/Ads/Cmpose.GameTemplate.Features.Sample.Ads.asmdef`, GUIDS.adsAsmdef,
+        asmdef('Cmpose.GameTemplate.Features.Sample.Ads', ['Cmpose.GameTemplate.Core.Ads']));
     await folder(`${S}/Resources`, GUIDS.resources);
     await folder(`${S}/Resources/Strings`, GUIDS.strings);
     await folder(`${S}/Resources/Strings/en`, GUIDS.en);
@@ -349,9 +349,9 @@ async function seedGameTemplate(dir, { full = false, legacyCi = false, themes = 
     await folder(`${P}/Features/Showcase`, GUIDS.showcase);
     await folder(`${P}/Features/Showcase/Installer`, GUIDS.showcaseInstaller);
     await asset(`${P}/Features/Showcase/Installer/ShowcaseInstaller.cs`, GUIDS.showcaseInstallerCs,
-        ns('Kturker.UnityBase.Features.Showcase.Installer', '    public sealed class ShowcaseInstaller { }\n'));
-    await asset(`${P}/Features/Showcase/Installer/Kturker.UnityBase.Features.Showcase.Installer.asmdef`, GUIDS.showcaseAsmdef,
-        asmdef('Kturker.UnityBase.Features.Showcase.Installer', ['VContainer']));
+        ns('Cmpose.GameTemplate.Features.Showcase.Installer', '    public sealed class ShowcaseInstaller { }\n'));
+    await asset(`${P}/Features/Showcase/Installer/Cmpose.GameTemplate.Features.Showcase.Installer.asmdef`, GUIDS.showcaseAsmdef,
+        asmdef('Cmpose.GameTemplate.Features.Showcase.Installer', ['VContainer']));
 
     await folder(`${P}/Scenes`, GUIDS.scenes);
     await asset(`${P}/Scenes/Menu.unity`, GUIDS.menu, [
@@ -361,7 +361,7 @@ async function seedGameTemplate(dir, { full = false, legacyCi = false, themes = 
     if (full) {
         for (const x of Object.values(EXTRA_FLAGS)) {
             await folder(`${P}/Core/${x.dir}`, x.guid);
-            await asset(`${P}/Core/${x.dir}/${x.dir}Service.cs`, x.cs, ns(`Kturker.UnityBase.Core.${x.dir}`,
+            await asset(`${P}/Core/${x.dir}/${x.dir}Service.cs`, x.cs, ns(`Cmpose.GameTemplate.Core.${x.dir}`,
                 `    public sealed class ${x.dir}Service { }\n`));
         }
         await folder('Assets/GoogleMobileAds', GUIDS.gma);

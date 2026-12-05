@@ -9,7 +9,7 @@ const { processBlankApp, assertNoNetworkMonitorResidue } = require('../src/fileS
 // Relevant files of the two template shapes: old = the template before the network monitor moved
 // into core/network, new = the template after that move. Extracted from the template's history.
 const FIXTURES = path.join(__dirname, 'fixtures', 'network-monitor');
-const TEMPLATE_PACKAGE = 'com.kturker.multiplatform';
+const TEMPLATE_PACKAGE = 'io.cmpose.apptemplate';
 const NEW_PACKAGE = 'dev.cmpose.app';
 
 const INSPECTOR_OFF = { network: true, networkInspector: false, theming: true, multiLang: true, dataStore: true, detekt: true };
@@ -169,12 +169,12 @@ test('new shape, inspector on: the monitor code is kept', async (t) => {
         }
         const expectations = {
             'NetworkModule.kt': ['installNetworkMonitor()', `import ${NEW_PACKAGE}.core.network.installNetworkMonitor`],
-            'androidApp.build.gradle.kts': ['// Network monitor: release builds', 'com.kturker:networkmonitor-noop'],
+            'androidApp.build.gradle.kts': ['// Network monitor: release builds', 'studio.whin:networkmonitor-noop'],
             'core-network.build.gradle.kts': ['// Network monitor: release APKs swap in', 'implementation(libs.networkMonitor.debug)'],
             'MainActivity.kt': ['requestNotificationPermission()', 'ApplicationInfo.FLAG_DEBUGGABLE'],
             'ContentView.swift': ['requestNotificationPermission()', '#if DEBUG', 'import UserNotifications'],
             'Config.xcconfig': ['-lsqlite3'],
-            'libs.versions.toml': ['com.kturker:networkmonitor"', 'com.kturker:networkmonitor-noop"']
+            'libs.versions.toml': ['studio.whin:networkmonitor"', 'studio.whin:networkmonitor-noop"']
         };
         for (const [name, tokens] of Object.entries(expectations)) {
             const content = await read(placed[name]);
@@ -202,10 +202,10 @@ test('a monitor reference the removal does not know about makes processBlankApp 
     await withTempDir(async (dir) => {
         await placeShape(dir, 'new');
         const leak = path.join(dir, 'shared', 'src', 'commonMain', 'kotlin', 'dev', 'cmpose', 'app', 'Leak.kt');
-        await fs.outputFile(leak, 'package dev.cmpose.app\n\nimport com.kturker.networkmonitor.MonitorLogging\n');
+        await fs.outputFile(leak, 'package dev.cmpose.app\n\nimport studio.whin.networkmonitor.MonitorLogging\n');
         await assert.rejects(
             processBlankApp(dir, NEW_PACKAGE, [], INSPECTOR_OFF),
-            /Network monitor residue[\s\S]*Leak\.kt: com\.kturker\.networkmonitor\.MonitorLogging/
+            /Network monitor residue[\s\S]*Leak\.kt: studio\.whin\.networkmonitor\.MonitorLogging/
         );
     });
 });
@@ -226,7 +226,7 @@ test('an anchor miss in a known file is caught (ContentView function in an unexp
 test('package containing "networkmonitor" and project named MonitorLogging are not residue', async (t) => {
     t.mock.method(console, 'log', () => { });
     await withTempDir(async (dir) => {
-        const pkg = 'com.kturker.networkmonitor.app';
+        const pkg = 'studio.whin.networkmonitor.app';
         const placed = await placeShape(dir, 'new', pkg);
         await fs.outputFile(path.join(dir, 'settings.gradle.kts'), 'rootProject.name = "MonitorLogging"\n');
         await processBlankApp(dir, pkg, [], INSPECTOR_OFF);
@@ -425,11 +425,11 @@ test('processAllFiles fails when a file cannot be rewritten instead of skipping 
         const nested = path.join(dir, 'feature', 'profile', 'presentation');
         await fs.ensureDir(nested);
         const locked = path.join(nested, 'Locked.kt');
-        await fs.writeFile(locked, 'package com.kturker.multiplatform\n');
+        await fs.writeFile(locked, 'package io.cmpose.apptemplate\n');
         await fs.chmod(locked, 0o444);
         try {
             await assert.rejects(
-                processAllFiles(dir, 'com.kturker.multiplatform', 'dev.cmpose.app', 'Multiplatform', 'Demo', 'Demo', { minSdk: '24', iosVersion: '15.0' }),
+                processAllFiles(dir, 'io.cmpose.apptemplate', 'dev.cmpose.app', 'Multiplatform', 'Demo', 'Demo', { minSdk: '24', iosVersion: '15.0' }),
                 /Could not process feature\/profile\/presentation\/Locked\.kt/
             );
         } finally {

@@ -18,13 +18,13 @@ const FLAGS = {
         alpha: {
             define: 'CMPOSE_ALPHA',
             paths: ['Assets/_Project/Core/Alpha'],
-            asmdefs: ['Kturker.UnityBase.Core.Alpha'],
+            asmdefs: ['Cmpose.GameTemplate.Core.Alpha'],
             packages: ['com.example.shared', 'com.example.alpha']
         },
         beta: {
             define: 'CMPOSE_BETA',
             paths: ['Assets/_Project/Core/Beta', 'Assets/Plugins/iOS/Beta.mm'],
-            asmdefs: ['Kturker.UnityBase.Core.Beta'],
+            asmdefs: ['Cmpose.GameTemplate.Core.Beta'],
             packages: ['com.example.shared']
         }
     },
@@ -34,13 +34,13 @@ const FLAGS = {
 const INSTALLER = [
     'using VContainer;',
     '// cmpose:alpha',
-    'using Kturker.UnityBase.Core.Alpha;',
+    'using Cmpose.GameTemplate.Core.Alpha;',
     '// /cmpose:alpha',
     '// cmpose:beta',
-    'using Kturker.UnityBase.Core.Beta;',
+    'using Cmpose.GameTemplate.Core.Beta;',
     '// /cmpose:beta',
     '',
-    'namespace Kturker.UnityBase.Core.DI',
+    'namespace Cmpose.GameTemplate.Core.DI',
     '{',
     '    public sealed class RootInstaller',
     '    {',
@@ -69,15 +69,15 @@ async function writeFlagProject(dir) {
     await f('.cmpose/flags.json', `${JSON.stringify(FLAGS, null, 2)}\n`);
     await f('Assets/_Project/Core.meta', meta(G('d0'), true));
     await f('Assets/_Project/Core/Alpha.meta', meta(G('d1'), true));
-    await f('Assets/_Project/Core/Alpha/Alpha.cs', 'namespace Kturker.UnityBase.Core.Alpha\n{\n    public sealed class Alpha { }\n}\n');
+    await f('Assets/_Project/Core/Alpha/Alpha.cs', 'namespace Cmpose.GameTemplate.Core.Alpha\n{\n    public sealed class Alpha { }\n}\n');
     await f('Assets/_Project/Core/Alpha/Alpha.cs.meta', meta(G('d2')));
-    await f('Assets/_Project/Core/Alpha/Kturker.UnityBase.Core.Alpha.asmdef', asmdef('Kturker.UnityBase.Core.Alpha'));
-    await f('Assets/_Project/Core/Alpha/Kturker.UnityBase.Core.Alpha.asmdef.meta', meta(G('d3')));
+    await f('Assets/_Project/Core/Alpha/Cmpose.GameTemplate.Core.Alpha.asmdef', asmdef('Cmpose.GameTemplate.Core.Alpha'));
+    await f('Assets/_Project/Core/Alpha/Cmpose.GameTemplate.Core.Alpha.asmdef.meta', meta(G('d3')));
     await f('Assets/_Project/Core/Beta.meta', meta(G('d4'), true));
-    await f('Assets/_Project/Core/Beta/Beta.cs', 'namespace Kturker.UnityBase.Core.Beta\n{\n    public sealed class Beta { }\n}\n');
+    await f('Assets/_Project/Core/Beta/Beta.cs', 'namespace Cmpose.GameTemplate.Core.Beta\n{\n    public sealed class Beta { }\n}\n');
     await f('Assets/_Project/Core/Beta/Beta.cs.meta', meta(G('d5')));
-    await f('Assets/_Project/Core/Beta/Kturker.UnityBase.Core.Beta.asmdef', asmdef('Kturker.UnityBase.Core.Beta'));
-    await f('Assets/_Project/Core/Beta/Kturker.UnityBase.Core.Beta.asmdef.meta', meta(G('d6')));
+    await f('Assets/_Project/Core/Beta/Cmpose.GameTemplate.Core.Beta.asmdef', asmdef('Cmpose.GameTemplate.Core.Beta'));
+    await f('Assets/_Project/Core/Beta/Cmpose.GameTemplate.Core.Beta.asmdef.meta', meta(G('d6')));
     await f('Assets/Plugins.meta', meta(G('e0'), true));
     await f('Assets/Plugins/iOS.meta', meta(G('e1'), true));
     await f('Assets/Plugins/iOS/Beta.mm', 'extern "C" int CmposeBeta(void) { return 1; }\n');
@@ -85,9 +85,9 @@ async function writeFlagProject(dir) {
     await f('Assets/_Project/Core/DI.meta', meta(G('e3'), true));
     await f('Assets/_Project/Core/DI/RootInstaller.cs', INSTALLER);
     await f('Assets/_Project/Core/DI/RootInstaller.cs.meta', meta(G('e4')));
-    await f('Assets/_Project/Core/DI/Kturker.UnityBase.Core.DI.asmdef',
-        asmdef('Kturker.UnityBase.Core.DI', ['Kturker.UnityBase.Core.Alpha', 'Kturker.UnityBase.Core.Beta', 'VContainer']));
-    await f('Assets/_Project/Core/DI/Kturker.UnityBase.Core.DI.asmdef.meta', meta(G('e5')));
+    await f('Assets/_Project/Core/DI/Cmpose.GameTemplate.Core.DI.asmdef',
+        asmdef('Cmpose.GameTemplate.Core.DI', ['Cmpose.GameTemplate.Core.Alpha', 'Cmpose.GameTemplate.Core.Beta', 'VContainer']));
+    await f('Assets/_Project/Core/DI/Cmpose.GameTemplate.Core.DI.asmdef.meta', meta(G('e5')));
     await f('Assets/_Project/Render.meta', meta(G('e6'), true));
     await f('Assets/_Project/Render/GameRig.prefab', `${RIG}  m_Layer: 3\n`);
     await f('Assets/_Project/Render/GameRig.prefab.meta', meta(G('e7')));
@@ -135,10 +135,10 @@ test('applyFlags with one flag off removes its files, blocks, references, define
     const installer = await read(dir, 'Assets/_Project/Core/DI/RootInstaller.cs');
     assert.equal(installer.includes('Alpha'), false);
     assert.equal(installer.includes('cmpose:'), false);
-    assert.ok(installer.includes('using Kturker.UnityBase.Core.Beta;'));
+    assert.ok(installer.includes('using Cmpose.GameTemplate.Core.Beta;'));
     assert.ok(installer.includes('            new Beta();'));
-    const di = JSON.parse(await read(dir, 'Assets/_Project/Core/DI/Kturker.UnityBase.Core.DI.asmdef'));
-    assert.deepEqual(di.references, ['Kturker.UnityBase.Core.Beta', 'VContainer']);
+    const di = JSON.parse(await read(dir, 'Assets/_Project/Core/DI/Cmpose.GameTemplate.Core.DI.asmdef'));
+    assert.deepEqual(di.references, ['Cmpose.GameTemplate.Core.Beta', 'VContainer']);
     const ps = await read(dir, 'ProjectSettings/ProjectSettings.asset');
     assert.deepEqual(getDefines(ps, 'Android'), ['CMPOSE_BETA', 'UNITY_EDM_DISABLED']);
     assert.deepEqual(getDefines(ps, 'iPhone'), ['CMPOSE_BETA', 'UNITY_EDM_DISABLED']);
@@ -231,11 +231,11 @@ test('findFlagResidue reports a namespace left outside the markers', async (t) =
     const dir = await tmpDir(t);
     await writeFlagProject(dir);
     const manifest = await readFlagManifest(dir);
-    await fs.outputFile(path.join(dir, 'Assets/_Project/Core/DI/Extra.cs'), 'using Kturker.UnityBase.Core.Alpha;\n');
+    await fs.outputFile(path.join(dir, 'Assets/_Project/Core/DI/Extra.cs'), 'using Cmpose.GameTemplate.Core.Alpha;\n');
     await fs.outputFile(path.join(dir, 'Assets/_Project/Core/DI/Extra.cs.meta'), meta(G('f1')));
     const result = await applyFlags(dir, { off: ['alpha'] });
     assert.deepEqual(await findFlagResidue(dir, manifest, result.off),
-        ['flag alpha: Kturker.UnityBase.Core.Alpha in Assets/_Project/Core/DI/Extra.cs']);
+        ['flag alpha: Cmpose.GameTemplate.Core.Alpha in Assets/_Project/Core/DI/Extra.cs']);
 });
 
 test('flagVariants lists one variant per flag, per overlay render and all flags off', () => {
@@ -261,7 +261,7 @@ async function writeRequiresProject(dir) {
     };
     await fs.outputFile(path.join(dir, '.cmpose/flags.json'), `${JSON.stringify(flags, null, 2)}\n`);
     await fs.outputFile(path.join(dir, 'Assets/_Project/Core/Alpha/Gamma.cs'),
-        'namespace Kturker.UnityBase.Core.Alpha\n{\n    public sealed class Gamma { }\n}\n');
+        'namespace Cmpose.GameTemplate.Core.Alpha\n{\n    public sealed class Gamma { }\n}\n');
     await fs.outputFile(path.join(dir, 'Assets/_Project/Core/Alpha/Gamma.cs.meta'), meta(G('d7')));
     const settings = path.join(dir, 'ProjectSettings/ProjectSettings.asset');
     await fs.writeFile(settings, (await fs.readFile(settings, 'utf8')).replace(/CMPOSE_BETA;/g, 'CMPOSE_BETA;CMPOSE_GAMMA;'));
@@ -333,20 +333,20 @@ async function writeKindsProject(dir) {
     flags.flags.sample = {
         define: 'CMPOSE_SAMPLE',
         paths: ['Assets/_Project/Features/Sample', 'Assets/_Project/Scenes/Menu.unity'],
-        asmdefs: ['Kturker.UnityBase.Features.Sample.Presentation', 'Kturker.UnityBase.Features.Sample.Domain',
-            'Kturker.UnityBase.Features.Sample.Installer'],
+        asmdefs: ['Cmpose.GameTemplate.Features.Sample.Presentation', 'Cmpose.GameTemplate.Features.Sample.Domain',
+            'Cmpose.GameTemplate.Features.Sample.Installer'],
         internal: true
     };
     flags.flags.showcase = {
         define: 'CMPOSE_SHOWCASE',
         paths: ['Assets/_Project/Features/Showcase'],
-        asmdefs: ['Kturker.UnityBase.Features.Showcase'],
+        asmdefs: ['Cmpose.GameTemplate.Features.Showcase'],
         internal: true
     };
     flags.flags.runner = {
         define: 'CMPOSE_RUNNER',
         paths: ['Assets/_Project/Features/Showcase/Runner'],
-        asmdefs: ['Kturker.UnityBase.Features.Showcase.Runner'],
+        asmdefs: ['Cmpose.GameTemplate.Features.Showcase.Runner'],
         requires: ['showcase'],
         internal: true
     };
@@ -354,22 +354,22 @@ async function writeKindsProject(dir) {
     await f('.cmpose/flags.json', `${JSON.stringify(flags, null, 2)}\n`);
     await f('Assets/_Project/Features/Showcase.meta', meta(G('f2'), true));
     await f('Assets/_Project/Features/Showcase/Showcase.cs',
-        'namespace Kturker.UnityBase.Features.Showcase\n{\n    public sealed class Showcase { }\n}\n');
+        'namespace Cmpose.GameTemplate.Features.Showcase\n{\n    public sealed class Showcase { }\n}\n');
     await f('Assets/_Project/Features/Showcase/Showcase.cs.meta', meta(G('f3')));
-    await f('Assets/_Project/Features/Showcase/Kturker.UnityBase.Features.Showcase.asmdef', asmdef('Kturker.UnityBase.Features.Showcase'));
-    await f('Assets/_Project/Features/Showcase/Kturker.UnityBase.Features.Showcase.asmdef.meta', meta(G('f4')));
+    await f('Assets/_Project/Features/Showcase/Cmpose.GameTemplate.Features.Showcase.asmdef', asmdef('Cmpose.GameTemplate.Features.Showcase'));
+    await f('Assets/_Project/Features/Showcase/Cmpose.GameTemplate.Features.Showcase.asmdef.meta', meta(G('f4')));
     await f('Assets/_Project/Features/Showcase/Runner.meta', meta(G('f5'), true));
     await f('Assets/_Project/Features/Showcase/Runner/Runner.cs',
-        'namespace Kturker.UnityBase.Features.Showcase.Runner\n{\n    public sealed class Runner { }\n}\n');
+        'namespace Cmpose.GameTemplate.Features.Showcase.Runner\n{\n    public sealed class Runner { }\n}\n');
     await f('Assets/_Project/Features/Showcase/Runner/Runner.cs.meta', meta(G('f6')));
-    await f('Assets/_Project/Features/Showcase/Runner/Kturker.UnityBase.Features.Showcase.Runner.asmdef',
-        asmdef('Kturker.UnityBase.Features.Showcase.Runner', ['Kturker.UnityBase.Features.Showcase']));
-    await f('Assets/_Project/Features/Showcase/Runner/Kturker.UnityBase.Features.Showcase.Runner.asmdef.meta', meta(G('f7')));
+    await f('Assets/_Project/Features/Showcase/Runner/Cmpose.GameTemplate.Features.Showcase.Runner.asmdef',
+        asmdef('Cmpose.GameTemplate.Features.Showcase.Runner', ['Cmpose.GameTemplate.Features.Showcase']));
+    await f('Assets/_Project/Features/Showcase/Runner/Cmpose.GameTemplate.Features.Showcase.Runner.asmdef.meta', meta(G('f7')));
     await f(RUNNER_SCENE, '%YAML 1.1\n--- !u!1 &1\nGameObject:\n  m_Name: Runner\n');
     await f(`${RUNNER_SCENE}.meta`, meta(G('f8')));
     // The installer composes both kinds, nested inside the flags' own blocks
     await f('Assets/_Project/Core/DI/Kinds.cs', [
-        'namespace Kturker.UnityBase.Core.DI',
+        'namespace Cmpose.GameTemplate.Core.DI',
         '{',
         '    public static class Kinds',
         '    {',
@@ -415,7 +415,7 @@ async function writeTwoGamesProject(dir) {
     flags.flags.track = {
         define: 'CMPOSE_TRACK',
         paths: ['Assets/_Project/Features/Showcase/Track'],
-        asmdefs: ['Kturker.UnityBase.Features.Showcase.Track'],
+        asmdefs: ['Cmpose.GameTemplate.Features.Showcase.Track'],
         requires: ['showcase'],
         internal: true
     };
@@ -423,11 +423,11 @@ async function writeTwoGamesProject(dir) {
     await f('.cmpose/flags.json', `${JSON.stringify(flags, null, 2)}\n`);
     await f('Assets/_Project/Features/Showcase/Track.meta', meta(G('fb'), true));
     await f('Assets/_Project/Features/Showcase/Track/Track.cs',
-        'namespace Kturker.UnityBase.Features.Showcase.Track\n{\n    public sealed class Track { }\n}\n');
+        'namespace Cmpose.GameTemplate.Features.Showcase.Track\n{\n    public sealed class Track { }\n}\n');
     await f('Assets/_Project/Features/Showcase/Track/Track.cs.meta', meta(G('fc')));
-    await f('Assets/_Project/Features/Showcase/Track/Kturker.UnityBase.Features.Showcase.Track.asmdef',
-        asmdef('Kturker.UnityBase.Features.Showcase.Track', ['Kturker.UnityBase.Features.Showcase']));
-    await f('Assets/_Project/Features/Showcase/Track/Kturker.UnityBase.Features.Showcase.Track.asmdef.meta', meta(G('fd')));
+    await f('Assets/_Project/Features/Showcase/Track/Cmpose.GameTemplate.Features.Showcase.Track.asmdef',
+        asmdef('Cmpose.GameTemplate.Features.Showcase.Track', ['Cmpose.GameTemplate.Features.Showcase']));
+    await f('Assets/_Project/Features/Showcase/Track/Cmpose.GameTemplate.Features.Showcase.Track.asmdef.meta', meta(G('fd')));
     await f(TRACK_SCENE, '%YAML 1.1\n--- !u!1 &1\nGameObject:\n  m_Name: Track\n');
     await f(`${TRACK_SCENE}.meta`, meta(G('fe')));
     const kinds = path.join(dir, 'Assets/_Project/Core/DI/Kinds.cs');
@@ -628,18 +628,18 @@ async function writeInternalRequiresProject(dir) {
     flags.flags.gamma = {
         define: 'CMPOSE_GAMMA',
         paths: ['Assets/_Project/Core/Gamma'],
-        asmdefs: ['Kturker.UnityBase.Core.Gamma'],
+        asmdefs: ['Cmpose.GameTemplate.Core.Gamma'],
         requires: ['alpha', 'beta'],
         internal: true
     };
     await f('.cmpose/flags.json', `${JSON.stringify(flags, null, 2)}\n`);
     await f('Assets/_Project/Core/Gamma.meta', meta(G('01'), true));
-    await f('Assets/_Project/Core/Gamma/Gamma.cs', 'namespace Kturker.UnityBase.Core.Gamma\n{\n    public sealed class Gamma { }\n}\n');
+    await f('Assets/_Project/Core/Gamma/Gamma.cs', 'namespace Cmpose.GameTemplate.Core.Gamma\n{\n    public sealed class Gamma { }\n}\n');
     await f('Assets/_Project/Core/Gamma/Gamma.cs.meta', meta(G('02')));
-    await f('Assets/_Project/Core/Gamma/Kturker.UnityBase.Core.Gamma.asmdef', asmdef('Kturker.UnityBase.Core.Gamma'));
-    await f('Assets/_Project/Core/Gamma/Kturker.UnityBase.Core.Gamma.asmdef.meta', meta(G('03')));
+    await f('Assets/_Project/Core/Gamma/Cmpose.GameTemplate.Core.Gamma.asmdef', asmdef('Cmpose.GameTemplate.Core.Gamma'));
+    await f('Assets/_Project/Core/Gamma/Cmpose.GameTemplate.Core.Gamma.asmdef.meta', meta(G('03')));
     await f('Assets/_Project/Core/DI/Nested.cs', [
-        'namespace Kturker.UnityBase.Core.DI',
+        'namespace Cmpose.GameTemplate.Core.DI',
         '{',
         '    public static class Nested',
         '    {',
@@ -663,9 +663,9 @@ async function writeInternalRequiresProject(dir) {
         ''
     ].join('\n'));
     await f('Assets/_Project/Core/DI/Nested.cs.meta', meta(G('04')));
-    const di = path.join(dir, 'Assets/_Project/Core/DI/Kturker.UnityBase.Core.DI.asmdef');
+    const di = path.join(dir, 'Assets/_Project/Core/DI/Cmpose.GameTemplate.Core.DI.asmdef');
     const parsed = JSON.parse(await fs.readFile(di, 'utf8'));
-    parsed.references.push('Kturker.UnityBase.Core.Gamma');
+    parsed.references.push('Cmpose.GameTemplate.Core.Gamma');
     await fs.writeFile(di, `${JSON.stringify(parsed, null, 4)}\n`);
     const settings = path.join(dir, 'ProjectSettings/ProjectSettings.asset');
     await fs.writeFile(settings, (await fs.readFile(settings, 'utf8')).replace(/CMPOSE_BETA;/g, 'CMPOSE_BETA;CMPOSE_GAMMA;'));
@@ -682,8 +682,8 @@ for (const [off, kept] of [['alpha', 'beta'], ['beta', 'alpha']]) {
         assert.equal(await exists(dir, 'Assets/_Project/Core/Gamma'), false);
         assert.equal(await exists(dir, 'Assets/_Project/Core/Gamma.meta'), false);
         assert.equal(await exists(dir, `Assets/_Project/Core/${kept[0].toUpperCase()}${kept.slice(1)}`), true);
-        const refs = JSON.parse(await read(dir, 'Assets/_Project/Core/DI/Kturker.UnityBase.Core.DI.asmdef')).references;
-        assert.equal(refs.includes('Kturker.UnityBase.Core.Gamma'), false);
+        const refs = JSON.parse(await read(dir, 'Assets/_Project/Core/DI/Cmpose.GameTemplate.Core.DI.asmdef')).references;
+        assert.equal(refs.includes('Cmpose.GameTemplate.Core.Gamma'), false);
         const ps = await read(dir, 'ProjectSettings/ProjectSettings.asset');
         assert.deepEqual(getDefines(ps, 'Android'), [`CMPOSE_${kept.toUpperCase()}`, 'UNITY_EDM_DISABLED']);
         const nested = await read(dir, 'Assets/_Project/Core/DI/Nested.cs');

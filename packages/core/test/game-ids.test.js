@@ -15,7 +15,7 @@ const TEMPLATE = {
     [ADS]: [
         'using System;',
         '',
-        'namespace Kturker.UnityBase.Core.Ads',
+        'namespace Cmpose.GameTemplate.Core.Ads',
         '{',
         '    public static class AdsConfig',
         '    {',
@@ -50,7 +50,7 @@ const TEMPLATE = {
         ''
     ],
     [PURCHASES]: [
-        'namespace Kturker.UnityBase.Core.Purchases',
+        'namespace Cmpose.GameTemplate.Core.Purchases',
         '{',
         '    public static class PurchasesConfig',
         '    {',
@@ -64,7 +64,7 @@ const TEMPLATE = {
         ''
     ],
     [LEADERBOARDS]: [
-        'namespace Kturker.UnityBase.Core.Leaderboards',
+        'namespace Cmpose.GameTemplate.Core.Leaderboards',
         '{',
         '    public static class LeaderboardsConfig',
         '    {',

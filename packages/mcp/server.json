@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.Keremturker/cmpose",
+  "name": "io.github.whinstudio/cmpose",
   "title": "cmpose",
   "description": "Generate Compose Multiplatform apps, Unity games and Ktor backends locally from tested templates.",
   "websiteUrl": "https://github.com/whinstudio/cmpose",

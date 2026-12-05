@@ -1,4 +1,4 @@
-package com.kturker.multiplatform
+package io.cmpose.apptemplate
 
 import android.Manifest
 import android.content.pm.ApplicationInfo

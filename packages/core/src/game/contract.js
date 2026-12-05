@@ -17,7 +17,7 @@ const GAME_SCHEMA = Object.freeze({
         gameServices: { flag: 'leaderboards', fields: ['androidAppId', 'leaderboardAndroid', 'firstCompletionAndroid', 'tenCompletionsAndroid', 'leaderboardIos', 'firstCompletionIos', 'tenCompletionsIos'] }
     },
     limits: { minSdkMin: 25, minSdkMax: 36, iosVersionMin: '15.0', maxModules: 3, nameMax: 30, appNameMax: 30, packageNameMax: 50, moduleNameMax: 20 },
-    reservedNames: ['UnityBase', 'Kturker'],
+    reservedNames: ['UnityBase', 'Cmpose'],
     // Module names a copy of Sample cannot take: the template's own folders; names whose copy breaks C# binding
     // (game: GameInstaller would call itself; action, i: VContainer's ActionInstaller/IInstaller; bonus, leaderboard:
     // Sample's own BonusView/LeaderboardView); names whose namespace would hide a type the Sample code uses
@@ -27,7 +27,7 @@ const GAME_SCHEMA = Object.freeze({
         'button', 'lifetime', 'object', 'preserve', 'resources', 'serializable', 'transform',
         'about', 'ads', 'boot', 'common', 'guide', 'insights', 'inspector', 'leaderboards', 'menu', 'network', 'pause',
         'purchases', 'runner2d', 'settings', 'theme', 'track3d', 'update'],
-    reservedPackagePrefix: 'com.kturker',
+    reservedPackagePrefix: 'io.cmpose',
     // The theme request's fields; the families themselves come from the template (game_describe themes)
     theme: { fields: THEME_FIELDS.slice(), colorFormat: '#RRGGBB' }
 });

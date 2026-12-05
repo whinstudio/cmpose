@@ -34,7 +34,7 @@ test('rule errors carry the validator messages, the field, a code and a hint', (
     failure(validate({ ...base, projectName: 'My App' }), 'projectName', 'has_spaces', PV.messages.projectNameSpaces);
     failure(validate({ ...base, projectName: 'A'.repeat(31) }), 'projectName', 'too_long', PV.messages.projectNameTooLong);
     failure(validate({ ...base, projectName: 'My1' }), 'projectName', 'invalid_format', PV.messages.projectNameInvalid);
-    failure(validate({ ...base, packageName: 'com.kturker.multiplatform.x' }), 'packageName', 'invalid_format', PV.messages.packageNameInvalid);
+    failure(validate({ ...base, packageName: 'io.cmpose.apptemplate.x' }), 'packageName', 'invalid_format', PV.messages.packageNameInvalid);
     failure(validate({ ...base, packageName: 'com.example my' }), 'packageName', 'has_spaces', PV.messages.packageNameSpaces);
     failure(validate({ ...base, packageName: `com.example.${'a'.repeat(40)}` }), 'packageName', 'too_long', PV.messages.packageNameTooLong);
     failure(validate({ ...base, appName: 'My <App>' }), 'appName', 'invalid_format', PV.messages.appNameInvalid);

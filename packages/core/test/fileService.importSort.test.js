@@ -134,7 +134,7 @@ test('sortKotlinImports sorts the import block, rewrites only changed files, ski
     });
 });
 
-test('sortKotlinImports leaves the real template (package com.kturker.multiplatform) unchanged', HAS_TEMPLATE ? {} : NO_TEMPLATE, async () => {
+test('sortKotlinImports leaves the real template (package io.cmpose.apptemplate) unchanged', HAS_TEMPLATE ? {} : NO_TEMPLATE, async () => {
     await withTempDir(async (dir) => {
         await copyRealTemplate(REAL, dir);
         const files = await kotlinFiles(dir);

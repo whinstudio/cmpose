@@ -1,6 +1,6 @@
-package com.kturker.multiplatform.core.network
+package io.cmpose.apptemplate.core.network
 
-import com.kturker.networkmonitor.MonitorLogging
+import studio.whin.networkmonitor.MonitorLogging
 import io.ktor.client.HttpClientConfig
 import io.ktor.http.HttpHeaders
 

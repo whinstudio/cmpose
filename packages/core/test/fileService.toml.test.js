@@ -8,7 +8,7 @@ const { removeTomlEntries, processBlankApp } = require('../src/fileService');
 
 // test/fixtures/libs.versions.toml: the template's gradle/libs.versions.toml as the pipeline
 // (replaceInContent) produces it for package dev.doktor.app - i.e. with the
-// `com.kturker.multiplatform.` ids under [plugins] rewritten to `dev.doktor.app.`.
+// `io.cmpose.apptemplate.` ids under [plugins] rewritten to `dev.doktor.app.`.
 // The substring "doktor" CONTAINS "ktor", so this package reproduces the real bug in which
 // the old substring filter removed the *-plugin alias lines by mistake.
 const DOKTOR_TOML_PATH = path.join(__dirname, 'fixtures', 'libs.versions.toml');
@@ -331,8 +331,8 @@ const REMOVED_LINES_DOKTOR = [
     'ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktorClientCore" }',
     'ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktorClientCore" }',
     'coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }',
-    'networkMonitor-debug = { module = "com.kturker:networkmonitor", version.ref = "networkMonitor" }',
-    'networkMonitor-release = { module = "com.kturker:networkmonitor-noop", version.ref = "networkMonitor" }',
+    'networkMonitor-debug = { module = "studio.whin:networkmonitor", version.ref = "networkMonitor" }',
+    'networkMonitor-release = { module = "studio.whin:networkmonitor-noop", version.ref = "networkMonitor" }',
     'detekt = { id = "dev.detekt", version.ref = "detekt" }'
 ];
 

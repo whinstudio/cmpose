@@ -1,4 +1,4 @@
-package com.kturker.multiplatform.core.network
+package io.cmpose.apptemplate.core.network
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine

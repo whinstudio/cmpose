@@ -14,7 +14,7 @@ const NAME_RE = /^[A-Za-z][A-Za-z0-9]{0,29}$/;
 const PACKAGE_RE = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*){2,}$/;
 const MODULE_RE = /^[a-z][a-z0-9]{0,19}$/;
 // The template's identity (verifier.js IDENTITY_RULE): a name holding it in any case would fail the verifier late
-const IDENTITY_TOKENS = ['UnityBase', 'com.kturker'];
+const IDENTITY_TOKENS = ['UnityBase', 'io.cmpose'];
 // appName goes into ProjectSettings.asset as a plain YAML scalar: a leading indicator would change its meaning
 const YAML_INDICATORS = "-'\"#&*!|>%@`?:,[]{}";
 // 'M', 'M.m' or 'M.m.0' (leading zeros allowed); normalized to 'M.m'
@@ -184,7 +184,7 @@ function validateGame(input) {
     } else if (segments.some((x) => inList(CSHARP_KEYWORDS, x, true) || inList(KOTLIN_KEYWORDS, x, true) || inList(JAVA_KEYWORDS, x, true))) {
         add('packageName', 'keyword', 'packageName must not contain a keyword segment');
     } else if (packageName === S.reservedPackagePrefix || packageName.startsWith(S.reservedPackagePrefix + '.')) {
-        add('packageName', 'reserved', 'packageName must not use the reserved com.kturker prefix');
+        add('packageName', 'reserved', 'packageName must not use the reserved io.cmpose prefix');
     } else if ((err = identityProblem('packageName', packageName))) {
         add('packageName', err.code, err.message);
     }

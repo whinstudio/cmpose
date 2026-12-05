@@ -60,7 +60,7 @@ test('the real template without a theme: clean, the two theme assets as committe
     const { dir, result } = await generateReal(t, { templateType: 'showcase' });
     assert.deepEqual(result.theme, { family: 'clean', fontPair: 'outfit-inter' });
     for (const rel of THEME_FILES) {
-        const committed = (await fs.readFile(path.join(REAL, rel), 'utf8')).replaceAll('Kturker.UnityBase', 'Acme.SkyHopper');
+        const committed = (await fs.readFile(path.join(REAL, rel), 'utf8')).replaceAll('Cmpose.GameTemplate', 'Acme.SkyHopper');
         assert.equal(await fs.readFile(path.join(dir, rel), 'utf8'), committed, rel);
     }
 });

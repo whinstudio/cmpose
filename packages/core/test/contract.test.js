@@ -7,7 +7,7 @@ const LIMITS = require('../src/limits');
 test('local contract carries product limits only', () => {
     const facts = contractFacts();
     assert.deepStrictEqual(facts.limits, { ...LIMITS });
-    assert.strictEqual(facts.reservedPackagePrefix, 'com.kturker.multiplatform');
+    assert.strictEqual(facts.reservedPackagePrefix, 'io.cmpose.apptemplate');
     assert.deepStrictEqual(facts.templateTypes, SCHEMA.templateTypes);
 });
 

@@ -54,12 +54,13 @@ test('a complete project passes', async () => {
 test('stale template identifiers are rejected, naming file and identifier', async () => {
     await withProject(async (dir) => {
         await seedValid(dir);
-        await fs.outputFile(path.join(dir, 'shared/src/commonMain/kotlin', PKG, 'Leak.kt'), 'import com.kturker.multiplatform.core.Foo\n');
-        await fs.appendFile(path.join(dir, 'iosApp/Configuration/Config.xcconfig'), 'X=com.kturker.composemultiplatform.ComposeMultiplatform\n');
+        await fs.outputFile(path.join(dir, 'shared/src/commonMain/kotlin', PKG, 'Leak.kt'), 'import io.cmpose.apptemplate.core.Foo\n');
+        await fs.appendFile(path.join(dir, 'iosApp/Configuration/Config.xcconfig'), 'X=io.cmpose.apptemplate.ComposeMultiplatform\n');
         await fs.writeFile(path.join(dir, 'settings.gradle.kts'), 'rootProject.name = "Multiplatform"\n');
         await assert.rejects(verifyGeneratedProject(dir, INPUT), (err) => {
-            assert.match(err.message, /Leak\.kt: com\.kturker\.multiplatform/);
-            assert.match(err.message, /Config\.xcconfig: com\.kturker\.composemultiplatform/);
+            assert.match(err.message, /Leak\.kt: io\.cmpose\.apptemplate/);
+            // The template's iOS bundle id sits under its package now: the same rule names it
+            assert.match(err.message, /Config\.xcconfig: io\.cmpose\.apptemplate/);
             assert.match(err.message, /settings\.gradle\.kts: rootProject\.name = "Multiplatform"/);
             return true;
         });
@@ -103,22 +104,21 @@ test('the Apple team rule only looks at Xcode project files, not user-supplied t
 test('an old template package directory is rejected', async () => {
     await withProject(async (dir) => {
         await seedValid(dir);
-        await fs.outputFile(path.join(dir, 'shared/src/commonMain/kotlin/com/kturker/multiplatform/Old.kt'), 'package x\n');
-        await assert.rejects(verifyGeneratedProject(dir, INPUT), /shared\/src\/commonMain\/kotlin\/com\/kturker\/multiplatform: old template package directory/);
+        await fs.outputFile(path.join(dir, 'shared/src/commonMain/kotlin/io/cmpose/apptemplate/Old.kt'), 'package x\n');
+        await assert.rejects(verifyGeneratedProject(dir, INPUT), /shared\/src\/commonMain\/kotlin\/io\/cmpose\/apptemplate: old template package directory/);
     });
 });
 
 test('valid user input that looks like a template identifier is not rejected', async () => {
     const cases = [
-        { ...INPUT, appName: 'com.kturker.multiplatform' },
+        { ...INPUT, appName: 'io.cmpose.apptemplate' },
         { ...INPUT, projectName: 'Multiplatform' },
-        { ...INPUT, packageName: 'com.kturker.composemultiplatform.app' },
-        { ...INPUT, packageName: 'com.kturker.multiplatformx' },
-        // ProjectValidator only reserves packages that START WITH com.kturker.multiplatform -
+        { ...INPUT, packageName: 'io.cmpose.apptemplatex' },
+        // ProjectValidator only reserves packages that START WITH io.cmpose.apptemplate -
         // these carry the old package name as a LATER segment and are valid user input whose
-        // sources land under .../kotlin/dev/com/kturker/multiplatform/...
-        { ...INPUT, packageName: 'dev.com.kturker.multiplatform' },
-        { ...INPUT, packageName: 'app.com.kturker.multiplatform.core' }
+        // sources land under .../kotlin/dev/io/cmpose/apptemplate/...
+        { ...INPUT, packageName: 'dev.io.cmpose.apptemplate' },
+        { ...INPUT, packageName: 'app.io.cmpose.apptemplate.core' }
     ];
     for (const input of cases) {
         await withProject(async (dir) => {
@@ -133,39 +133,27 @@ test('valid user input that looks like a template identifier is not rejected', a
 test('a real leftover is still caught for a user package that contains the old package as a later segment', async () => {
     // The old-package-directory check is anchored to a source root (kotlin/ or java/), so
     // it must still catch a genuine leftover of the template's own root package even when the
-    // user's chosen package (dev.com.kturker.multiplatform) legitimately contains the same segments.
-    const input = { ...INPUT, packageName: 'dev.com.kturker.multiplatform' };
+    // user's chosen package (dev.io.cmpose.apptemplate) legitimately contains the same segments.
+    const input = { ...INPUT, packageName: 'dev.io.cmpose.apptemplate' };
     await withProject(async (dir) => {
         await seedValid(dir, input);
-        await fs.outputFile(path.join(dir, 'shared/src/commonMain/kotlin/com/kturker/multiplatform/Old.kt'), 'package x\n');
-        await assert.rejects(verifyGeneratedProject(dir, input), /shared\/src\/commonMain\/kotlin\/com\/kturker\/multiplatform: old template package directory/);
+        await fs.outputFile(path.join(dir, 'shared/src/commonMain/kotlin/io/cmpose/apptemplate/Old.kt'), 'package x\n');
+        await assert.rejects(verifyGeneratedProject(dir, input), /shared\/src\/commonMain\/kotlin\/io\/cmpose\/apptemplate: old template package directory/);
     });
 });
 
 test('a contrived-but-valid package + module combination that spells out the old identifier as a substring is not rejected', async () => {
-    // packageName "x.com.kturker" + module "multiplatform" makes the generator emit the literal
-    // string "x.com.kturker.multiplatform.presentation" (feature package) in real source files.
-    // Without a lookbehind, the STALE_IDENTIFIER regex matches "com.kturker.multiplatform" as a
+    // packageName "x.io.cmpose" + module "apptemplate" makes the generator emit the literal
+    // string "x.io.cmpose.apptemplate.presentation" (feature package) in real source files.
+    // Without a lookbehind, the STALE_IDENTIFIER regex matches "io.cmpose.apptemplate" as a
     // substring of that (preceded by "x.", not by a package/identifier boundary) and rejects a
     // perfectly valid generated project.
-    const input = { ...INPUT, packageName: 'x.com.kturker', features: ['multiplatform'] };
+    const input = { ...INPUT, packageName: 'x.io.cmpose', features: ['apptemplate'] };
     await withProject(async (dir) => {
-        await seedValid(dir, input, ['multiplatform']);
+        await seedValid(dir, input, ['apptemplate']);
         await fs.outputFile(
-            path.join(dir, 'feature/multiplatform/presentation/src/commonMain/kotlin/Marker.kt'),
-            'package x.com.kturker.multiplatform.presentation\n'
-        );
-        await verifyGeneratedProject(dir, input);
-    });
-});
-
-test('a contrived-but-valid package embedding "composemultiplatform" as a substring is not rejected', async () => {
-    const input = { ...INPUT, packageName: 'x.com.kturker', features: ['composemultiplatform'] };
-    await withProject(async (dir) => {
-        await seedValid(dir, input, ['composemultiplatform']);
-        await fs.outputFile(
-            path.join(dir, 'feature/composemultiplatform/presentation/src/commonMain/kotlin/Marker.kt'),
-            'package x.com.kturker.composemultiplatform.presentation\n'
+            path.join(dir, 'feature/apptemplate/presentation/src/commonMain/kotlin/Marker.kt'),
+            'package x.io.cmpose.apptemplate.presentation\n'
         );
         await verifyGeneratedProject(dir, input);
     });
@@ -175,12 +163,12 @@ test('a user package literally containing "kotlin" as a segment ahead of the old
     // The source-root anchor must require kotlin/ or java/ to be the actual source-set root
     // (immediately under src/<sourceSet>/), not just any directory named "kotlin" or "java"
     // appearing deeper in the path as a package segment.
-    const input = { ...INPUT, packageName: 'dev.kotlin.com.kturker.multiplatform' };
+    const input = { ...INPUT, packageName: 'dev.kotlin.io.cmpose.apptemplate' };
     await withProject(async (dir) => {
         await seedValid(dir, input);
         await fs.outputFile(
-            path.join(dir, 'shared/src/commonMain/kotlin/dev/kotlin/com/kturker/multiplatform/Marker.kt'),
-            'package dev.kotlin.com.kturker.multiplatform\n'
+            path.join(dir, 'shared/src/commonMain/kotlin/dev/kotlin/io/cmpose/apptemplate/Marker.kt'),
+            'package dev.kotlin.io.cmpose.apptemplate\n'
         );
         await verifyGeneratedProject(dir, input);
     });
@@ -619,7 +607,7 @@ test('a schema directory still under the template package is rejected for both t
         await withProject(async (dir) => {
             await seedValid(dir, input);
             await seedRoom(dir, { entity: room ? 'NoteEntity' : 'FavoriteUserEntity', blank: room });
-            await fs.outputFile(path.join(dir, 'core/room/schemas/com.kturker.multiplatform.core.room.AppDatabase/1.json'), '{}\n');
+            await fs.outputFile(path.join(dir, 'core/room/schemas/io.cmpose.apptemplate.core.room.AppDatabase/1.json'), '{}\n');
             await assert.rejects(verifyGeneratedProject(dir, input), /stale Room schema directory/);
         });
     }
@@ -920,9 +908,9 @@ test('a stale template package in PrivacyInfo.xcprivacy is caught by the identif
     await withProject(async (dir) => {
         await seedValid(dir, input);
         await seedAbout(dir, input, { ads: false, purchases: false });
-        await fs.appendFile(path.join(dir, PRIVACY), '<!-- com.kturker.multiplatform -->\n');
+        await fs.appendFile(path.join(dir, PRIVACY), '<!-- io.cmpose.apptemplate -->\n');
         await assert.rejects(verifyGeneratedProject(dir, input), (err) => {
-            assert.ok(err.message.includes(`${PRIVACY}: com.kturker.multiplatform`));
+            assert.ok(err.message.includes(`${PRIVACY}: io.cmpose.apptemplate`));
             return true;
         });
     });

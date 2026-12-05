@@ -16,7 +16,7 @@ const {
     setSchemeBuildableName
 } = require('../src/fileService');
 
-const OLD_PACKAGE = 'com.kturker.multiplatform';
+const OLD_PACKAGE = 'io.cmpose.apptemplate';
 const OLD_PROJECT = 'Multiplatform';
 const NEW_PACKAGE = 'dev.cmpose.app';
 const SDK = { minSdk: '24', iosVersion: '15.0' };
@@ -26,7 +26,7 @@ const TEMPLATE_XCCONFIG = [
     'TEAM_ID=',
     '',
     'PRODUCT_NAME=ComposeMultiplatform',
-    'PRODUCT_BUNDLE_IDENTIFIER=com.kturker.composemultiplatform.ComposeMultiplatform',
+    'PRODUCT_BUNDLE_IDENTIFIER=io.cmpose.apptemplate.ComposeMultiplatform',
     '',
     'CURRENT_PROJECT_VERSION=1',
     'MARKETING_VERSION=1.0',
@@ -36,7 +36,7 @@ const TEMPLATE_XCCONFIG = [
 // build-logic/src/main/kotlin/config/AppConfig.kt (relevant part)
 const TEMPLATE_APP_CONFIG = [
     'object AppConfig {',
-    '    const val applicationId = "com.kturker.multiplatform"',
+    '    const val applicationId = "io.cmpose.apptemplate"',
     '    const val appName = "Multiplatform"',
     '    const val compileSdkVersion = 36',
     '    const val minSdkVersion = 30',
@@ -102,7 +102,7 @@ test('replaceInContent writes exactly one bundle id line into the template xccon
 
 // TEAM_ID picks the signing team only: Firebase, App Store Connect and Sign in with Apple need the bare bundle id
 test('replaceInContent drops the $(TEAM_ID) suffix of a template from before template-2026.10.16.3', () => {
-    const out = rewrite('PRODUCT_BUNDLE_IDENTIFIER=com.kturker.composemultiplatform.ComposeMultiplatform$(TEAM_ID)\nTEAM_ID=');
+    const out = rewrite('PRODUCT_BUNDLE_IDENTIFIER=io.cmpose.apptemplate.ComposeMultiplatform$(TEAM_ID)\nTEAM_ID=');
     assert.deepEqual(linesStartingWith(out, 'PRODUCT_BUNDLE_IDENTIFIER'), [
         'PRODUCT_BUNDLE_IDENTIFIER=dev.cmpose.app'
     ]);
@@ -185,11 +185,11 @@ test('$& and $1 in an app name are inserted literally, never expanded', () => {
 
 test('ordinary wizard values produce the same package/sdk rewrites as before', () => {
     const src = [
-        'package com.kturker.multiplatform.core',
-        'import com.kturker.multiplatform.core.Foo',
-        'id = "com.kturker.multiplatform.feature"',
-        '@ComponentScan("com.kturker.multiplatform.core.network")',
-        'applicationId = "com.kturker.multiplatform"',
+        'package io.cmpose.apptemplate.core',
+        'import io.cmpose.apptemplate.core.Foo',
+        'id = "io.cmpose.apptemplate.feature"',
+        '@ComponentScan("io.cmpose.apptemplate.core.network")',
+        'applicationId = "io.cmpose.apptemplate"',
         'rootProject.name = "Multiplatform"',
         'android-minSdk = "30"',
         'minSdk = 30'
@@ -346,7 +346,7 @@ test('updateiOSConfigFiles rewrites the shared scheme when present and tolerates
 
 // core/logging/.../LoggingConfig.kt (relevant line) next to another "Multiplatform" string
 const TEMPLATE_LOGGING_CONFIG = [
-    'package com.kturker.multiplatform.core.logging',
+    'package io.cmpose.apptemplate.core.logging',
     '',
     'internal const val LOG_TAG_PREFIX = "Multiplatform"',
     '',
@@ -399,13 +399,13 @@ test('replaceInContent writes the scheme into CFBundleURLSchemes and leaves the 
 test('replaceInContent writes the scheme into multiplatform:// links only', () => {
     const text = [
         'Open multiplatform://user/octocat to see a profile.',
-        'package com.kturker.multiplatform.core.navigation',
+        'package io.cmpose.apptemplate.core.navigation',
         'rootProject.name = "Multiplatform"'
     ].join('\n');
     const out = SAME_PACKAGE(text);
     assert.equal(out, [
         'Open myapp://user/octocat to see a profile.',
-        'package com.kturker.multiplatform.core.navigation',
+        'package io.cmpose.apptemplate.core.navigation',
         'rootProject.name = "MyApp"'
     ].join('\n'));
 });

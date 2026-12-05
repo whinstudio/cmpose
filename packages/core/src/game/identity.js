@@ -7,7 +7,7 @@ const { PLAYER, applyIdentity } = require('./projectSettings');
 const TEXT_EXTENSIONS = new Set(['.cs', '.asmdef', '.asmref', '.prefab', '.unity', '.asset', '.mat', '.json', '.md', '.txt',
     '.xml', '.ruleset', '.yml', '.uss', '.uxml']);
 const SKIPPED = new Set(['Library', 'Temp', 'Logs', 'UserSettings', '.git', '.cmpose']);
-const TEMPLATE_NAMESPACE = 'Kturker.UnityBase';
+const TEMPLATE_NAMESPACE = 'Cmpose.GameTemplate';
 
 // Every file and folder below dir outside the skipped top-level folders; folders are listed too
 async function walk(abs, rel, out) {

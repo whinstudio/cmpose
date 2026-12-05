@@ -9,7 +9,7 @@ const {
     assertTemplateCapabilities, missingTemplateCapabilities, TemplateCapabilityError
 } = require('../src/featureModules');
 
-const PKG = 'com/kturker/multiplatform';
+const PKG = 'io/cmpose/apptemplate';
 // Ads without purchases: nothing makes the user ad-free (the ads-without-purchases layer)
 const NO_PREMIUM_REL = `feature/monetization/presentation/src/commonMain/kotlin/${PKG}/feature/monetization/presentation/ads/NoPremiumAdFreeSource.kt`;
 const SRC = (layer) => `feature/sample/${layer}/src/commonMain/kotlin/${PKG}/feature/sample/${layer}`;
@@ -38,38 +38,38 @@ async function seedTemplate(dir) {
             'includeBuild("build-logic")',
             ''
         ].join('\n'),
-        [`shared/src/commonMain/kotlin/${PKG}/MainScreen.kt`]: 'package com.kturker.multiplatform\n// showcase\n',
-        [`blank/shared/src/commonMain/kotlin/${PKG}/MainScreen.kt`]: 'package com.kturker.multiplatform\n// blank\n',
-        [`blank/shared/src/commonMain/kotlin/${PKG}/GuideScreen.kt`]: 'package com.kturker.multiplatform\n// guide\n',
+        [`shared/src/commonMain/kotlin/${PKG}/MainScreen.kt`]: 'package io.cmpose.apptemplate\n// showcase\n',
+        [`blank/shared/src/commonMain/kotlin/${PKG}/MainScreen.kt`]: 'package io.cmpose.apptemplate\n// blank\n',
+        [`blank/shared/src/commonMain/kotlin/${PKG}/GuideScreen.kt`]: 'package io.cmpose.apptemplate\n// guide\n',
         // The shell's conditional layers
-        [`blank/layers/theming-off/shared/src/commonMain/kotlin/${PKG}/AppTheme.kt`]: 'package com.kturker.multiplatform\n// plain theme\n',
-        [`blank/layers/multilang/shared/src/commonMain/kotlin/${PKG}/MainScreen.kt`]: 'package com.kturker.multiplatform\n// blank + language\n',
+        [`blank/layers/theming-off/shared/src/commonMain/kotlin/${PKG}/AppTheme.kt`]: 'package io.cmpose.apptemplate\n// plain theme\n',
+        [`blank/layers/multilang/shared/src/commonMain/kotlin/${PKG}/MainScreen.kt`]: 'package io.cmpose.apptemplate\n// blank + language\n',
         [`blank/layers/multilang/core/multilang/src/commonMain/kotlin/${PKG}/core/multilang/resource/StringResourcesUiModel.kt`]:
-            'package com.kturker.multiplatform.core.multilang.resource\n// generic keys\n',
+            'package io.cmpose.apptemplate.core.multilang.resource\n// generic keys\n',
         [`blank/layers/ads-without-purchases/${NO_PREMIUM_REL}`]:
-            'package com.kturker.multiplatform.feature.monetization.presentation.ads\n// no premium\n',
+            'package io.cmpose.apptemplate.feature.monetization.presentation.ads\n// no premium\n',
         // The showcase's own files the layers replace
-        [`shared/src/commonMain/kotlin/${PKG}/AppTheme.kt`]: 'package com.kturker.multiplatform\n// themed\n',
+        [`shared/src/commonMain/kotlin/${PKG}/AppTheme.kt`]: 'package io.cmpose.apptemplate\n// themed\n',
         [`core/multilang/src/commonMain/kotlin/${PKG}/core/multilang/resource/StringResourcesUiModel.kt`]:
-            'package com.kturker.multiplatform.core.multilang.resource\n// showcase keys\n',
+            'package io.cmpose.apptemplate.core.multilang.resource\n// showcase keys\n',
         [`feature/home/presentation/src/commonMain/kotlin/${PKG}/feature/home/presentation/ui/HomeScreen.kt`]:
-            'package com.kturker.multiplatform.feature.home.presentation.ui\n// showcase home\n',
+            'package io.cmpose.apptemplate.feature.home.presentation.ui\n// showcase home\n',
         'feature/sample/presentation/build.gradle.kts':
             'plugins {\n    alias(libs.plugins.feature.presentation.plugin)\n}\n\nkotlin {\n    sourceSets {\n        commonMain.dependencies {\n            implementation(dependencyNotation = projects.feature.sample.contract)\n            implementation(dependencyNotation = projects.feature.sample.domain)\n        }\n    }\n}\n',
         [`${SRC('contract')}/Screens.kt`]:
-            'package com.kturker.multiplatform.feature.sample.contract\n\n@Serializable\ndata object SampleDestination : NavigationCommand.Destination\n',
+            'package io.cmpose.apptemplate.feature.sample.contract\n\n@Serializable\ndata object SampleDestination : NavigationCommand.Destination\n',
         [`${SRC('presentation')}/ui/SampleViewModel.kt`]:
-            'package com.kturker.multiplatform.feature.sample.presentation.ui\n\ninternal class SampleViewModel : CoreViewModel(), SampleActions\n',
+            'package io.cmpose.apptemplate.feature.sample.presentation.ui\n\ninternal class SampleViewModel : CoreViewModel(), SampleActions\n',
         [`${SRC('presentation')}/ui/SampleScreen.kt`]:
-            'package com.kturker.multiplatform.feature.sample.presentation.ui\n\n@Composable\ninternal fun SampleScreenRoute(viewModel: SampleViewModel = koinViewModel()) {\n    SampleScreen()\n}\n',
+            'package io.cmpose.apptemplate.feature.sample.presentation.ui\n\n@Composable\ninternal fun SampleScreenRoute(viewModel: SampleViewModel = koinViewModel()) {\n    SampleScreen()\n}\n',
         [`${SRC('presentation')}/navigation/SampleEntry.kt`]:
-            'package com.kturker.multiplatform.feature.sample.presentation.navigation\n\nimport com.kturker.multiplatform.feature.sample.contract.SampleDestination\n\n@Named("SampleEntry")\ninternal class SampleEntry : FeatureEntry {\n    override val title: String = "Sample"\n}\n',
+            'package io.cmpose.apptemplate.feature.sample.presentation.navigation\n\nimport io.cmpose.apptemplate.feature.sample.contract.SampleDestination\n\n@Named("SampleEntry")\ninternal class SampleEntry : FeatureEntry {\n    override val title: String = "Sample"\n}\n',
         [`${SRC('presentation')}/navigation/SampleDeepLink.kt`]:
-            'package com.kturker.multiplatform.feature.sample.presentation.navigation\n\nimport com.kturker.multiplatform.feature.sample.contract.SampleDestination\n\n@Single(binds = [DeepLinkRoute::class])\n@Named("SampleDeepLink")\ninternal class SampleDeepLink : DeepLinkRoute {\n    override val pattern: String = "sample"\n}\n',
+            'package io.cmpose.apptemplate.feature.sample.presentation.navigation\n\nimport io.cmpose.apptemplate.feature.sample.contract.SampleDestination\n\n@Single(binds = [DeepLinkRoute::class])\n@Named("SampleDeepLink")\ninternal class SampleDeepLink : DeepLinkRoute {\n    override val pattern: String = "sample"\n}\n',
         [`${SRC('presentation')}/di/SamplePresentationModule.kt`]:
-            'package com.kturker.multiplatform.feature.sample.presentation.di\n\n@ComponentScan("com.kturker.multiplatform.feature.sample.presentation")\nclass SamplePresentationModule\n',
+            'package io.cmpose.apptemplate.feature.sample.presentation.di\n\n@ComponentScan("io.cmpose.apptemplate.feature.sample.presentation")\nclass SamplePresentationModule\n',
         [`feature/sample/presentation/src/commonTest/kotlin/${PKG}/feature/sample/presentation/ui/SampleViewModelTest.kt`]:
-            'package com.kturker.multiplatform.feature.sample.presentation.ui\n\nclass SampleViewModelTest\n'
+            'package io.cmpose.apptemplate.feature.sample.presentation.ui\n\nclass SampleViewModelTest\n'
     };
     for (const [rel, content] of Object.entries(files)) await fs.outputFile(path.join(dir, rel), content);
 }
@@ -82,7 +82,7 @@ test('blank: the overlay replaces the showcase shell, adds the guide screen and 
     await withTempDir(async (dir) => {
         await seedTemplate(dir);
         await applyBlankShell(dir, 'blank');
-        assert.equal(await read(dir, `shared/src/commonMain/kotlin/${PKG}/MainScreen.kt`), 'package com.kturker.multiplatform\n// blank\n');
+        assert.equal(await read(dir, `shared/src/commonMain/kotlin/${PKG}/MainScreen.kt`), 'package io.cmpose.apptemplate\n// blank\n');
         assert.ok(await fs.pathExists(path.join(dir, `shared/src/commonMain/kotlin/${PKG}/GuideScreen.kt`)));
         assert.ok(!(await fs.pathExists(path.join(dir, 'blank'))));
         assert.ok(!(await fs.pathExists(path.join(dir, 'feature/home'))));
@@ -93,7 +93,7 @@ test('showcase: the shell and showcase features stay, blank/ is dropped', async 
     await withTempDir(async (dir) => {
         await seedTemplate(dir);
         await applyBlankShell(dir, 'showcase');
-        assert.equal(await read(dir, `shared/src/commonMain/kotlin/${PKG}/MainScreen.kt`), 'package com.kturker.multiplatform\n// showcase\n');
+        assert.equal(await read(dir, `shared/src/commonMain/kotlin/${PKG}/MainScreen.kt`), 'package io.cmpose.apptemplate\n// showcase\n');
         assert.ok(!(await fs.pathExists(path.join(dir, 'blank'))));
         assert.ok(await fs.pathExists(path.join(dir, 'feature/home')));
     });
@@ -114,12 +114,12 @@ test('every requested module is cloned from feature/sample, renamed, without tes
 
         const profile = `feature/profile/presentation/src/commonMain/kotlin/${PKG}/feature/profile/presentation`;
         assert.equal(await read(dir, `${profile}/ui/ProfileViewModel.kt`),
-            'package com.kturker.multiplatform.feature.profile.presentation.ui\n\ninternal class ProfileViewModel : CoreViewModel(), ProfileActions\n');
+            'package io.cmpose.apptemplate.feature.profile.presentation.ui\n\ninternal class ProfileViewModel : CoreViewModel(), ProfileActions\n');
         const entry = await read(dir, `${profile}/navigation/ProfileEntry.kt`);
-        assert.match(entry, /import com\.kturker\.multiplatform\.feature\.profile\.contract\.ProfileDestination/);
+        assert.match(entry, /import io\.cmpose\.apptemplate\.feature\.profile\.contract\.ProfileDestination/);
         assert.match(entry, /@Named\("ProfileEntry"\)/);
         assert.match(entry, /title: String = "Profile"/);
-        assert.match(await read(dir, `${profile}/di/ProfilePresentationModule.kt`), /@ComponentScan\("com\.kturker\.multiplatform\.feature\.profile\.presentation"\)/);
+        assert.match(await read(dir, `${profile}/di/ProfilePresentationModule.kt`), /@ComponentScan\("io\.cmpose\.apptemplate\.feature\.profile\.presentation"\)/);
         assert.match(await read(dir, 'feature/profile/presentation/build.gradle.kts'), /projects\.feature\.profile\.contract/);
         assert.ok(await fs.pathExists(path.join(dir, `feature/cart/contract/src/commonMain/kotlin/${PKG}/feature/cart/contract/Screens.kt`)));
         assert.ok(!(await fs.pathExists(path.join(dir, 'feature/profile/presentation/src/commonTest'))));
@@ -140,8 +140,8 @@ test('the deep link route of a clone takes the module name as its path', async (
         assert.match(route, /override val pattern: String = "orders"/);
         assert.match(route, /@Named\("OrdersDeepLink"\)/);
         assert.match(route, /internal class OrdersDeepLink : DeepLinkRoute/);
-        assert.match(route, /package com\.kturker\.multiplatform\.feature\.orders\.presentation\.navigation/);
-        assert.match(route, /import com\.kturker\.multiplatform\.feature\.orders\.contract\.OrdersDestination/);
+        assert.match(route, /package io\.cmpose\.apptemplate\.feature\.orders\.presentation\.navigation/);
+        assert.match(route, /import io\.cmpose\.apptemplate\.feature\.orders\.contract\.OrdersDestination/);
         assert.ok(!/sample/i.test(route), route);
     });
 });
@@ -153,7 +153,7 @@ test('a module named "sample" or "samples" is cloned correctly', async () => {
         const sample = `feature/sample/presentation/src/commonMain/kotlin/${PKG}/feature/sample/presentation/ui/SampleViewModel.kt`;
         const samples = `feature/samples/presentation/src/commonMain/kotlin/${PKG}/feature/samples/presentation/ui/SamplesViewModel.kt`;
         assert.match(await read(dir, sample), /class SampleViewModel/);
-        assert.match(await read(dir, samples), /package com\.kturker\.multiplatform\.feature\.samples\.presentation\.ui/);
+        assert.match(await read(dir, samples), /package io\.cmpose\.apptemplate\.feature\.samples\.presentation\.ui/);
         assert.match(await read(dir, samples), /class SamplesViewModel : CoreViewModel\(\), SamplesActions/);
         assert.ok(!(await fs.pathExists(path.join(dir, 'feature/sample/presentation/src/commonTest'))));
     });
@@ -483,7 +483,7 @@ test('insights against a template without core/insights fails with a 500 that na
 // and README blocks, in the template's real formats
 const ROOM = (set, part) => `core/room/src/${set}/kotlin/${PKG}/core/room/${part}`;
 const APP_DATABASE = `core/room/src/commonMain/kotlin/${PKG}/core/room/AppDatabase.kt`;
-const SCHEMA = 'core/room/schemas/com.kturker.multiplatform.core.room.AppDatabase/1.json';
+const SCHEMA = 'core/room/schemas/io.cmpose.apptemplate.core.room.AppDatabase/1.json';
 const README_WITH_ROOM = [
     '# App',
     '',

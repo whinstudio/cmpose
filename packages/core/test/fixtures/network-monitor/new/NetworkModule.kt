@@ -1,7 +1,7 @@
-package com.kturker.multiplatform.core.network.di
+package io.cmpose.apptemplate.core.network.di
 
-import com.kturker.multiplatform.core.network.getPlatformEngine
-import com.kturker.multiplatform.core.network.installNetworkMonitor
+import io.cmpose.apptemplate.core.network.getPlatformEngine
+import io.cmpose.apptemplate.core.network.installNetworkMonitor
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
@@ -16,7 +16,7 @@ import org.koin.core.annotation.Single
 private const val TIME_OUT = 45_000L
 
 @Module
-@ComponentScan("com.kturker.multiplatform.core.network")
+@ComponentScan("io.cmpose.apptemplate.core.network")
 class NetworkModule {
 
     @Single

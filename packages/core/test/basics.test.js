@@ -5,7 +5,7 @@ const core = require('../src');
 
 test('core exposes its version, template identity, limits and pins', () => {
     assert.strictEqual(core.version, require('../package.json').version);
-    assert.strictEqual(core.templateIdentity.OLD_PACKAGE_NAME, 'com.kturker.multiplatform');
+    assert.strictEqual(core.templateIdentity.OLD_PACKAGE_NAME, 'io.cmpose.apptemplate');
     assert.strictEqual(core.templateIdentity.OLD_PROJECT_NAME, 'Multiplatform');
     assert.deepStrictEqual(core.limits, { minSdkMin: 24, minSdkMax: 36, iosVersionMin: '15.0', iosVersionMax: '26.2', maxModules: 3 });
     const { commit: cmpCommit, ...cmp } = core.pins.cmp;

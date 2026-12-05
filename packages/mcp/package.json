@@ -1,7 +1,7 @@
 {
   "name": "@cmpose/mcp",
   "version": "4.0.1",
-  "mcpName": "io.github.Keremturker/cmpose",
+  "mcpName": "io.github.whinstudio/cmpose",
   "description": "Local MCP server that generates buildable Compose Multiplatform apps, Unity games and Ktor backends from tested templates, from any AI agent",
   "license": "MIT",
   "repository": {

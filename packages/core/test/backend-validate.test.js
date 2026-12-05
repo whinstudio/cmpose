@@ -110,7 +110,7 @@ test('sharing must be a boolean', () => {
 });
 
 test('packageName follows the CMP rule', () => {
-    for (const packageName of ['com.example', 'Com.example.app', 'com.in.app', 'com.kturker.multiplatform', `com.example.${'a'.repeat(50)}`, 3]) {
+    for (const packageName of ['com.example', 'Com.example.app', 'com.in.app', 'io.cmpose.apptemplate', `com.example.${'a'.repeat(50)}`, 3]) {
         const r = validateBackend(valid({ packageName }));
         assert.strictEqual(r.ok, false, String(packageName));
         assert.deepStrictEqual(fieldsOf(r), ['packageName']);

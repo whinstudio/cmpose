@@ -1,12 +1,12 @@
-package com.kturker.multiplatform
+package io.cmpose.apptemplate
 
 import androidx.compose.runtime.Composable
-import com.kturker.multiplatform.core.auth.CurrentActivity
-import com.kturker.multiplatform.core.navigation.NavigationCommand
-import com.kturker.multiplatform.core.navigation.NavigationManager
-import com.kturker.multiplatform.feature.account.presentation.di.AccountModule
-import com.kturker.multiplatform.feature.onboarding.contract.OnboardingDestination
-import com.kturker.multiplatform.feature.sharing.presentation.di.SharingModule
+import io.cmpose.apptemplate.core.auth.CurrentActivity
+import io.cmpose.apptemplate.core.navigation.NavigationCommand
+import io.cmpose.apptemplate.core.navigation.NavigationManager
+import io.cmpose.apptemplate.feature.account.presentation.di.AccountModule
+import io.cmpose.apptemplate.feature.onboarding.contract.OnboardingDestination
+import io.cmpose.apptemplate.feature.sharing.presentation.di.SharingModule
 import org.koin.compose.koinInject
 
 @Composable

@@ -32,8 +32,18 @@ plant bad name-tuerker-upper.txt      'TÜRKER'
 plant bad name-turker-ascii.txt       'turker'
 plant bad template-fork.txt       'Keremturker/CmpTemplate-fork'
 plant bad bare-kturker.txt        'user kturker'
+plant bad old-package.txt       'package com.kturker.multiplatform'
+plant bad old-package-escaped.txt 'assert.match(x, /com\.kturker\.multiplatform/)'
+plant bad old-package-dir.txt   'dir com/kturker/multiplatform'
+plant bad old-maven-group.txt   'module com.kturker:networkmonitor'
+plant bad old-path-segment.txt  "path.join('com', 'kturker')"
+plant bad old-namespace.txt     'namespace Kturker.UnityBase.Core'
+plant bad old-company.txt       'companyName: Kturker'
+plant bad old-template-repo.txt 'Keremturker/CmpTemplate'
+plant bad old-snapshot-repo.txt 'Keremturker/cmpose-template and Keremturker/cmpose-game-template'
 plant bad other-repo.txt        'git clone Keremturker/Cmp-wizard-backend'
 plant bad cmpose-fork.txt       'Keremturker/cmpose-private'
+plant bad registry-name.txt    'io.github.Keremturker/cmpose'
 plant bad commit-hash.txt       "commit: '0123456789abcdef0123456789abcdef01234567'"
 plant bad ipv4.txt              'host 10.1.2.3 next to 203.0.113.9'
 plant bad ipv4-next-to-svg.txt  '<path d="M1 2c.55 0 1.41.39.39 1"/> host 10.1.2.3'
@@ -56,7 +66,9 @@ out=$(bash "$SCAN" "$TMP/bad"); code=$?
 if [ "$code" -ne 1 ]; then echo "FAIL: bad repo exited $code, expected 1"; fail=1; fi
 for f in 'name with space.txt' lower-users.txt windows-users.txt home.txt name-kerem-lower.txt \
          name-kerem-upper.txt name-tuerker-title.txt name-tuerker-lower.txt name-tuerker-upper.txt name-turker-ascii.txt \
-         name-kerem-near-kturker.txt name-keremturker-bare.txt ipv4-after-version.txt ipv4-spaced-key.txt ipv4-mid-line.txt template-fork.txt bare-kturker.txt other-repo.txt cmpose-fork.txt commit-hash.txt ipv4.txt ipv4-next-to-svg.txt secret-ant.txt secret-proj.txt secret-slack.txt \
+         name-kerem-near-kturker.txt name-keremturker-bare.txt ipv4-after-version.txt ipv4-spaced-key.txt ipv4-mid-line.txt template-fork.txt bare-kturker.txt registry-name.txt \
+         old-package.txt old-package-escaped.txt old-package-dir.txt old-maven-group.txt old-path-segment.txt \
+         old-namespace.txt old-company.txt old-template-repo.txt old-snapshot-repo.txt other-repo.txt cmpose-fork.txt commit-hash.txt ipv4.txt ipv4-next-to-svg.txt secret-ant.txt secret-proj.txt secret-slack.txt \
          secret-google.txt secret-ghp.txt secret-aws.txt branch.txt marker-handoff.txt \
          marker-superpowers.txt old-domain.txt; do
     printf '%s\n' "$out" | grep -qF -- "$f:1:" || { echo "FAIL: not reported: $f"; fail=1; }
@@ -73,15 +85,9 @@ printf '%s\n' "$out" | sed -n '/^== private backend marker$/,/^==/p' | grep -qF 
 repo clean
 plant clean allowed.txt "$(printf '%s\n' \
     '<path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 1.41.39.39 1.41-.39.39"/>' \
-    "repo: 'Keremturker/CmpTemplate' and 'Keremturker/cmpose-template'" \
-    'url https://github.com/Keremturker/cmpose.git and https://github.com/Keremturker/cmpose#readme' \
     "synthetic commits 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' and '0000000000000000000000000000000000000000'" \
+    'package io.cmpose.apptemplate, studio.whin:networkmonitor, namespace Cmpose.GameTemplate.Core' \
     'sha256 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' \
-    'package com.kturker.multiplatform' \
-    'assert.match(x, /com\.kturker\.multiplatform and com\/kturker\/multiplatform/)' \
-    'dir com/kturker/multiplatform and module com.kturker:networkmonitor' \
-    "path.join('com', 'kturker')" \
-    'namespace Kturker.UnityBase.Core and "Kturker"' \
     'loopback 127.0.0.1 and docs 192.0.2.4, 198.51.100.7, 203.0.113.45' \
     'sdk.dir=/home/dev/Android/sdk' \
     'feature/home/presentation' \

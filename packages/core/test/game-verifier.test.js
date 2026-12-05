@@ -34,19 +34,19 @@ test('the features markers stay in generated scripts without being reported', as
 
 test('a leftover template namespace is reported', async (t) => {
     const dir = await generated(t);
-    await fs.appendFile(path.join(dir, `${P}/Core/Ads/AdsConfig.cs`), '// see Kturker.UnityBase.Core.Ads\n');
+    await fs.appendFile(path.join(dir, `${P}/Core/Ads/AdsConfig.cs`), '// see Cmpose.GameTemplate.Core.Ads of UnityBase\n');
     assert.deepEqual(await verifyGameProject(dir), [
-        'old identity Kturker.UnityBase in Assets/_Project/Core/Ads/AdsConfig.cs',
+        'old identity Cmpose.GameTemplate in Assets/_Project/Core/Ads/AdsConfig.cs',
         'old identity UnityBase in Assets/_Project/Core/Ads/AdsConfig.cs'
     ]);
 });
 
 test('the old identity is reported in README.md too, but not under .cmpose/', async (t) => {
     const dir = await generated(t);
-    await fs.appendFile(path.join(dir, 'README.md'), 'Package: com.kturker.unitybase\n');
+    await fs.appendFile(path.join(dir, 'README.md'), 'Package: io.cmpose.gametemplate, scheme unitybase\n');
     await fs.outputFile(path.join(dir, '.cmpose/notes.txt'), 'UnityBase\n');
     assert.deepEqual(await verifyGameProject(dir), [
-        'old identity com.kturker in README.md',
+        'old identity io.cmpose in README.md',
         'old identity unitybase in README.md'
     ]);
 });

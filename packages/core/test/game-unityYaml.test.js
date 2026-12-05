@@ -21,7 +21,7 @@ test('setScalar changes only the PlayerSettings key', () => {
     const out = setScalar(PS, 'companyName', 'Acme', { doc: PLAYER });
     assert.equal(getScalar(out, 'companyName', { doc: PLAYER }), 'Acme');
     assert.ok(out.includes('  companyName: NotPlayerSettings'));
-    assert.equal(out.length - PS.length, 'Acme'.length - 'Kturker'.length);
+    assert.equal(out.length - PS.length, 'Acme'.length - 'Cmpose'.length);
 });
 
 test('setScalar throws on zero or duplicate matches', () => {
@@ -54,7 +54,7 @@ test('setMapEntry replaces, appends, and expands an inline empty map', () => {
     let out = setMapEntry(PS, 'applicationIdentifier', 'iPhone', 'dev.cmpose.ios', { doc: PLAYER });
     assert.equal(getMapEntry(out, 'applicationIdentifier', 'iPhone', { doc: PLAYER }), 'dev.cmpose.ios');
     out = setMapEntry(out, 'applicationIdentifier', 'Standalone', 'dev.cmpose.pc', { doc: PLAYER });
-    assert.match(out, /  applicationIdentifier:\n    Android: com\.kturker\.unitybase\n    iPhone: dev\.cmpose\.ios\n    Standalone: dev\.cmpose\.pc\n  iOSURLSchemes/);
+    assert.match(out, /  applicationIdentifier:\n    Android: io\.cmpose\.gametemplate\n    iPhone: dev\.cmpose\.ios\n    Standalone: dev\.cmpose\.pc\n  iOSURLSchemes/);
     out = setMapEntry(out, 'additionalCompilerArguments', 'Android', '-warnaserror+', { doc: PLAYER });
     assert.match(out, /  additionalCompilerArguments:\n    Android: -warnaserror\+\n  scriptingBackend:/);
 });

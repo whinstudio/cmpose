@@ -34,20 +34,8 @@ check() { # <label> <grep flags: "" or -i> <extended regex> [allowlist extended 
 check 'private path' '' '/Users/|C:\\Users\\|(^|[[:space:]"'"'"'`=(])/(home|users)/[a-z]' '(=)/home/dev/'
 
 # Case-insensitive; Turkish letters spelled out because LC_ALL=C folds ASCII only.
-# Allowlist (case-sensitive, exact):
-#   Keremturker/cmpose       the MCP Registry name io.github.Keremturker/cmpose (mcpName, server.json),
-#                            which stays when the repositories move to whinstudio/
-#   Keremturker/cmpose-template, Keremturker/cmpose-game-template  the template snapshots' former
-#                            address (GitHub redirects it; published releases still clone it);
-#                            CmpTemplate its private source; any other Keremturker/<repo> is still reported
-#   com.kturker / com/kturker / com.kturker:  the template's own package and Maven group
-#                            (com.kturker.multiplatform, com.kturker:networkmonitor), also
-#                            regex-escaped in tests (com\.kturker, com\/kturker)
-#   'kturker'                path segment of that package in a test (path.join('com', 'kturker'))
-#   Kturker                  the template's identifier as a whole word, standalone or as the
-#                            Kturker.UnityBase namespace prefix (Unity template); Keremturker, Turker, Kerem stay reported
-NAME_ALLOW='(^|[^A-Za-z0-9_])(Keremturker/(CmpTemplate|cmpose-template|cmpose-game-template|cmpose)|com\\?[./:]kturker|'"'"'kturker'"'"'|Kturker)([^A-Za-z0-9_-]|$)'
-check 'personal name' '-i' 'kerem|t(u|ü|Ü)rker' "$NAME_ALLOW"
+# No allowlist: every Keremturker/<repo> and every kturker (the templates' former identity) is reported.
+check 'personal name' '-i' 'kerem|t(u|ü|Ü)rker'
 
 # IPv4 allowlist (addresses that can never point at a real server):
 #   192.0.2.x, 198.51.100.x, 203.0.113.x  documentation ranges (RFC 5737), used in tests
